@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Etapa 38 · 38_1 Aula Redes y Protocolos · Topología y NAT (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fda4af;
+      --error-fondo: #2d1218;
+      --error-borde: #fb7185;
+      --ruta-redes: #e879f9;
+      --tinta-redes: #24062b;
+      --redes-suave: rgb(232 121 249 / 0.13);
+      --redes-borde: rgb(232 121 249 / 0.46);
+      --term-fondo: #090f1b;
+      --term-cab: #10192b;
+      --term-borde: #24324a;
+      --term-texto: #e6edf6;
+      --term-sec: #b4c3d6;
+      --term-prompt: #e879f9;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      --term-warn: #fde68a;
+      --fuente: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #9f1239;
+      --error-fondo: #fff1f2;
+      --error-borde: #be123c;
+      --ruta-redes: #a21caf;
+      --tinta-redes: #ffffff;
+      --redes-suave: rgb(162 28 175 / 0.09);
+      --redes-borde: rgb(162 28 175 / 0.38);
+      --term-fondo: #0c1424;
+      --term-cab: #162135;
+      --term-borde: #2c3d59;
+      --term-texto: #eef3fa;
+      --term-sec: #c3d3e6;
+      --term-prompt: #f0abfc;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      --term-warn: #fde68a;
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: var(--fuente); font-variant-numeric: tabular-nums;
+      font-size: 14px; line-height: 1.48;
+      display: flex; flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono, .term-out, .term-input {
+      font-family: var(--mono);
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, input, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    :focus-visible { outline: 3px solid var(--ruta-redes); outline-offset: 2px; }
+
+    /* Barra exclusiva de maqueta */
+    .maqueta-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 20px; background: var(--fondo-codigo); border-bottom: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .modo-grupo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 30px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--ruta-redes); background: var(--redes-suave); color: var(--ruta-redes);
+    }
+
+    /* Cabecera aula */
+    .cab {
+      background: var(--superficie); border-bottom: 1px solid var(--linea);
+      padding: 0 20px;
+    }
+    .cab-in {
+      max-width: 1400px; margin: 0 auto; min-height: 56px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; white-space: nowrap; }
+    .isotipo { width: 24px; height: 24px; flex: none; color: var(--texto); }
+    .sep-v { width: 1px; height: 20px; background: var(--linea); }
+    .ruta-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--redes-suave); border: 1px solid var(--redes-borde);
+      color: var(--ruta-redes); font-size: 12px; font-weight: 800; white-space: nowrap;
+    }
+    .ruta-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ruta-redes); }
+    .nivel-lbl { font-size: 12.5px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+    .prog-mini { display: inline-flex; align-items: center; gap: 8px; }
+    progress {
+      appearance: none; -webkit-appearance: none;
+      border: 0 solid; overflow: clip; border-radius: 999px;
+      background: var(--superficie-elevada); block-size: 9px; inline-size: 112px; display: block;
+    }
+    progress.prog-lg { block-size: 12px; inline-size: 100%; }
+    progress::-webkit-progress-bar { background: var(--superficie-elevada); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--ruta-redes); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--ruta-redes); border-radius: 999px; }
+
+    .btn-sec {
+      min-height: 34px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-pri {
+      min-height: 38px; padding: 0 16px; border-radius: 9px;
+      border: 1px solid var(--ruta-redes); background: var(--ruta-redes);
+      color: var(--tinta-redes); font-size: 13px; font-weight: 800; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+
+    /* Franja técnica */
+    .franja {
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); padding: 7px 20px;
+    }
+    .franja-in {
+      max-width: 1400px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--secundario);
+    }
+    .franja-grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 800; white-space: nowrap;
+      border: 1px solid var(--linea); background: var(--superficie); color: var(--texto);
+    }
+    .pill-redes { background: var(--redes-suave); border-color: var(--redes-borde); color: var(--ruta-redes); }
+    .pill-ok { background: var(--exito-fondo); border-color: var(--exito); color: var(--exito-texto); }
+    .pill-warn { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+    .pill-err { background: var(--error-fondo); border-color: var(--error-borde); color: var(--error); }
+
+    /* Workspace */
+    .workspace {
+      flex: 1; max-width: 1440px; width: 100%; margin: 0 auto;
+      padding: 14px 20px 26px;
+      display: grid; grid-template-columns: minmax(320px, 390px) minmax(0, 1fr); gap: 16px; align-items: start;
+    }
+    @media (max-width: 1280px) {
+      .workspace { grid-template-columns: minmax(290px, 350px) minmax(0, 1fr); gap: 12px; padding-inline: 16px; }
+    }
+
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px;
+      min-width: 0; overflow: hidden;
+    }
+    .guia-panel { padding: 18px; display: flex; flex-direction: column; gap: 13px; }
+    .kicker { margin: 0 0 3px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ruta-redes); }
+    h1 { margin: 0 0 4px; font-size: 21px; line-height: 1.2; letter-spacing: -0.02em; }
+    .sub-guia { margin: 0; font-size: 13.5px; color: var(--secundario); }
+    .bloque {
+      padding: 12px 14px; border-radius: 11px;
+      background: var(--fondo); border: 1px solid var(--linea);
+    }
+    .bloque-num { margin: 0 0 5px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ruta-redes); }
+    .bloque p { margin: 0; font-size: 13px; color: var(--texto); }
+    .bloque code {
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      padding: 1px 5px; border-radius: 5px; font-size: 12px;
+    }
+    .ejemplo-code {
+      margin: 6px 0 0; padding: 9px 11px; border-radius: 8px;
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      font-size: 11.5px; line-height: 1.5; color: var(--texto); overflow-x: auto;
+    }
+    .bloque-tarea {
+      border-color: var(--redes-borde);
+      background: color-mix(in srgb, var(--redes-suave) 60%, var(--fondo));
+    }
+    details.pista {
+      padding: 10px 13px; border-radius: 11px;
+      background: var(--fondo); border: 1px solid var(--linea);
+    }
+    details.pista summary {
+      list-style: none; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--texto);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    details.pista summary::-webkit-details-marker { display: none; }
+    details.pista summary::after { content: "▾"; color: var(--secundario); }
+    details.pista[open] summary::after { content: "▴"; }
+    details.pista p { margin: 7px 0 0; font-size: 12.5px; color: var(--secundario); }
+    .chips-lim { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-meta {
+      padding: 3px 9px; border-radius: 999px;
+      border: 1px solid var(--linea); background: var(--superficie-elevada);
+      font-size: 11.5px; font-weight: 700; color: var(--secundario);
+    }
+
+    /* Columna derecha */
+    .col-der { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .topo-head {
+      padding: 10px 16px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .topo-head h2 { margin: 0; font-size: 14px; font-weight: 800; color: var(--texto); }
+    .topo-body { padding: 12px 14px 10px; }
+    .topo-svg { width: 100%; height: auto; display: block; }
+    .topo-pie {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 14px 10px; border-top: 1px solid var(--linea); font-size: 12px; color: var(--secundario);
+    }
+    .nodos-btn-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .nodo-btn {
+      min-height: 28px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--texto);
+    }
+    .nodo-btn[aria-pressed="true"] {
+      border-color: var(--ruta-redes); background: var(--redes-suave); color: var(--ruta-redes);
+    }
+
+    /* Tabs MWG: sin aria-controls, subrayado con border-block-end */
+    .tabs-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 0 12px; min-height: 44px;
+    }
+    .tablist { display: flex; align-items: stretch; gap: 2px; overflow-x: auto; }
+    .tab-btn {
+      position: relative; flex: none;
+      padding: 0 13px; min-height: 44px; border: 0;
+      background: transparent; color: var(--secundario);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .tab-btn[aria-selected="true"] { color: var(--texto); }
+    .tab-btn[aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 0;
+      border-block-end: 3px solid var(--ruta-redes);
+    }
+    .tab-inner { padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+
+    /* Terminal real */
+    .term-box {
+      border-radius: 11px; overflow: hidden;
+      border: 1px solid var(--term-borde); background: var(--term-fondo);
+    }
+    .term-cab {
+      padding: 7px 12px; background: var(--term-cab); border-bottom: 1px solid var(--term-borde);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; color: var(--term-sec);
+    }
+    .term-dots { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #475569; }
+    .dot.ok { background: #22c55e; }
+    .term-out {
+      margin: 0; padding: 13px 15px; min-height: 215px; max-height: 265px; overflow: auto;
+      font-size: 12px; line-height: 1.56; color: var(--term-texto); white-space: pre-wrap;
+    }
+    .tp { color: var(--term-prompt); font-weight: 700; }
+    .ts { color: var(--term-sec); }
+    .tok { color: var(--term-ok); font-weight: 700; }
+    .terr { color: var(--term-err); font-weight: 700; }
+    .twarn { color: var(--term-warn); font-weight: 700; }
+
+    .term-form {
+      display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+      background: var(--term-cab); border-top: 1px solid var(--term-borde);
+    }
+    .term-form label { color: var(--term-prompt); font-family: var(--mono); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .term-input {
+      flex: 1; min-width: 140px; min-height: 34px; padding: 0 10px; border-radius: 7px;
+      background: var(--term-fondo); border: 1px solid #52688a; color: var(--term-texto); font-size: 12.5px;
+    }
+    .btn-term {
+      min-height: 34px; padding: 0 12px; border-radius: 7px;
+      background: #1f2d45; border: 1px solid #6b81a3; color: #f8fafc;
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+
+    .atajos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .atajos-lbl { font-size: 11.5px; font-weight: 700; color: var(--secundario); }
+    .chip-cmd {
+      min-height: 29px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+    }
+
+    /* Resultado y tablas */
+    .res-banner {
+      padding: 11px 14px; border-radius: 10px; border: 1px solid var(--linea);
+      background: var(--superficie-elevada); font-size: 13px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .res-banner.err { background: var(--error-fondo); border-color: var(--error-borde); color: var(--error); }
+    .res-banner.ok { background: var(--exito-fondo); border-color: var(--exito); color: var(--exito-texto); }
+    .res-banner p { margin: 2px 0 0; color: var(--texto); font-size: 12.5px; }
+
+    .table-wrapper { overflow-x: auto; border: 1px solid var(--linea); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    caption { text-align: left; padding: 9px 12px; font-size: 12px; font-weight: 700; color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); }
+    th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+    thead th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secundario); background: var(--fondo); }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+
+    /* Estados carga y error VM */
+    .estado-card {
+      padding: 24px; display: flex; flex-direction: column; gap: 15px;
+      background: var(--fondo);
+    }
+    .estado-card h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .estado-card p { margin: 0; font-size: 13.5px; color: var(--secundario); max-width: 65ch; }
+    .prog-meta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: var(--texto); margin-bottom: 6px; }
+    .stats-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .stat-tile {
+      padding: 11px 12px; border-radius: 10px;
+      background: var(--superficie); border: 1px solid var(--linea);
+    }
+    .stat-tile span { display: block; font-size: 11.5px; font-weight: 700; color: var(--secundario); }
+    .stat-tile strong { display: block; margin-top: 3px; font-size: 14px; color: var(--texto); font-family: var(--mono); }
+    .error-box {
+      padding: 18px; border-radius: 12px;
+      background: var(--error-fondo); border: 1px solid var(--error-borde);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .error-box h2 { margin: 0; font-size: 19px; color: var(--error); }
+    .error-box p { margin: 0; font-size: 13.5px; color: var(--texto); }
+
+    .pie-aula {
+      padding: 11px 14px; border-top: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: var(--superficie-elevada);
+    }
+    .status-live { font-size: 12.5px; font-weight: 700; color: var(--secundario); }
+    .status-live.ok { color: var(--exito-texto); }
+    .status-live.err { color: var(--error); }
+    .acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estados de la maqueta">
+    <span><strong>Etapa 38 · 38_1 Aula Redes · Topología y NAT (PC 1440 px)</strong> · Ruta 10 Redes y Protocolos</span>
+    <div class="modo-grupo">
+      <button type="button" class="modo-btn" data-est="est-sin-nat" aria-pressed="true">1 · Sin NAT (falla ping)</button>
+      <button type="button" class="modo-btn" data-est="est-con-nat" aria-pressed="false">2 · Con NAT (aprobado)</button>
+      <button type="button" class="modo-btn" data-est="est-carga-vm" aria-pressed="false">3 · Primera carga VM</button>
+      <button type="button" class="modo-btn" data-est="est-error-vm" aria-pressed="false">4 · Error recuperable</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cab-in">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio" aria-label="NEXUS LABS, ir a tu inicio">
+          <svg class="isotipo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <path d="M28 74V26L72 74V26" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8.5" fill="var(--superficie)" stroke="currentColor" stroke-width="5.5"/>
+            <circle cx="72" cy="26" r="10.5" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="ruta-chip"><span class="ruta-dot" aria-hidden="true"></span><span>10 · Redes y Protocolos</span></span>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="nivel-lbl">RED-5 · Reto 2 de 4 · NAT y salida</span>
+      </div>
+      <div class="cab-der">
+        <div class="prog-mini">
+          <span class="nivel-lbl" id="lbl-prog-cab">4 / 10 niveles</span>
+          <progress value="4" max="10" aria-labelledby="lbl-prog-cab"></progress>
+        </div>
+        <button type="button" class="btn-sec" id="btn-tema-cab">Tema claro</button>
+        <a class="btn-sec" href="#ruta-redes">Volver a la ruta</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="franja">
+    <div class="franja-in">
+      <div class="franja-grp">
+        <span class="pill pill-redes">redes-vm · Linux 6.8 (i386)</span>
+        <span>4 equipos reales en espacios <code>ip netns</code> armados en 1,4 s · Permisos con <code>sudo</code> en <code>alumno</code>.</span>
+      </div>
+      <div class="franja-grp">
+        <span class="pill pill-ok">Sin salida a internet</span>
+        <span class="pill">49 de 74 MB libres</span>
+        <span class="mono" style="font-size:11.5px;">entorno-redes-vm</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <!-- Columna izquierda: guía -->
+    <aside class="panel guia-panel" aria-label="Guía del reto">
+      <div>
+        <p class="kicker">Parte 2 · RED-5 · NAT y salida</p>
+        <h1>Traduce tu red privada con MASQUERADE</h1>
+        <p class="sub-guia">Haz que el paquete que sale desde <code>casa</code> llegue a <code>web</code> y logre volver pasando por <code>router</code>.</p>
+      </div>
+
+      <div class="bloque">
+        <p class="bloque-num">1 · Aprende</p>
+        <p>El servidor <code>web</code> (<code>203.0.113.10</code>) no conoce la red privada <code>10.10.0.0/24</code>. Al activar <strong>NAT (MASQUERADE)</strong> en la salida <code>eth1</code> de <code>router</code>, el origen cambia a <code>198.51.100.2</code> y la respuesta sabe regresar.</p>
+      </div>
+
+      <div class="bloque">
+        <p class="bloque-num">2 · Mira el ejemplo</p>
+        <pre class="ejemplo-code"><code>sudo ip netns exec router iptables \
+  -t nat -A POSTROUTING \
+  -s 10.10.0.0/24 -o eth1 -j MASQUERADE</code></pre>
+      </div>
+
+      <div class="bloque bloque-tarea">
+        <p class="bloque-num">3 · Tu tarea</p>
+        <p>Ejecuta el <code>ping -c 3 203.0.113.10</code> desde <code>casa</code>, aplica la regla <code>MASQUERADE</code> en <code>router</code> con <code>sudo</code> y vuelve a comprobar conectividad.</p>
+      </div>
+
+      <details class="pista">
+        <summary>Ver pista</summary>
+        <p>La tabla de traducción vive en <code>-t nat</code> y se evalúa justo antes de salir por <code>eth1</code> (cadena <code>POSTROUTING</code>). Revisa el contador en la pestaña <strong>Contadores NAT</strong>.</p>
+      </details>
+
+      <div class="chips-lim">
+        <span class="chip-meta">96 MB RAM</span>
+        <span class="chip-meta">imagen ≤ 10 MB</span>
+        <span class="chip-meta">sudo en alumno</span>
+        <span class="chip-meta">RFC 5737</span>
+      </div>
+    </aside>
+
+    <!-- Columna derecha -->
+    <div class="col-der">
+      <!-- Mapa interactivo SVG de 4 nodos -->
+      <section class="panel" aria-labelledby="topo-titulo">
+        <div class="topo-head">
+          <h2 id="topo-titulo">Topología real en memoria · 4 espacios de red (ip netns)</h2>
+          <span class="pill pill-err" id="topo-pill">✕ Retorno perdido sin NAT</span>
+        </div>
+        <div class="topo-body">
+          <svg class="topo-svg" id="topo-svg" viewBox="0 0 940 162" role="img" aria-label="Topología de 4 equipos en línea: casa, router, internet y web"></svg>
+        </div>
+        <div class="topo-pie">
+          <div class="nodos-btn-row" role="group" aria-label="Filtrar tabla de rutas por equipo">
+            <span>Inspeccionar:</span>
+            <button type="button" class="nodo-btn" data-nodo="todos" aria-pressed="true">Todos</button>
+            <button type="button" class="nodo-btn" data-nodo="casa" aria-pressed="false">casa</button>
+            <button type="button" class="nodo-btn" data-nodo="router" aria-pressed="false">router</button>
+            <button type="button" class="nodo-btn" data-nodo="internet" aria-pressed="false">internet</button>
+            <button type="button" class="nodo-btn" data-nodo="web" aria-pressed="false">web</button>
+          </div>
+          <span>Armado en <strong>1,4 s</strong> · Sin BGP global ni salida real</span>
+        </div>
+      </section>
+
+      <!-- Banco de trabajo principal -->
+      <section class="panel" aria-label="Entorno de práctica Linux de Redes">
+        <!-- Vista activa (estados 1 y 2) -->
+        <div id="vista-vm-activa">
+          <div class="tabs-bar">
+            <div class="tablist" role="tablist" aria-label="Herramientas del banco de Redes">
+              <button type="button" role="tab" class="tab-btn" id="tab-term" aria-selected="true">Terminal Linux v86</button>
+              <button type="button" role="tab" class="tab-btn" id="tab-rutas" aria-selected="false">Tabla de rutas</button>
+              <button type="button" role="tab" class="tab-btn" id="tab-nat" aria-selected="false">Contadores NAT</button>
+            </div>
+            <span class="pill pill-ok" id="estado-vm-pill">● VM lista · $ alumno</span>
+          </div>
+
+          <!-- Panel Terminal -->
+          <div role="tabpanel" id="panel-term" aria-labelledby="tab-term" tabindex="0">
+            <div class="tab-inner">
+              <div class="term-box">
+                <div class="term-cab">
+                  <div class="term-dots">
+                    <span class="dot" aria-hidden="true"></span>
+                    <span class="dot" aria-hidden="true"></span>
+                    <span class="dot ok" aria-hidden="true"></span>
+                    <span class="mono" style="margin-left:5px;">alumno@redes: ~</span>
+                  </div>
+                  <span>v86 0.5.530 · Kernel 6.8 (1,8 MB) · imagen-1.0.0</span>
+                </div>
+                <pre class="term-out" id="term-out"></pre>
+                <form class="term-form" id="term-form">
+                  <label for="term-in">alumno@redes:~$</label>
+                  <input id="term-in" class="term-input" type="text" value="ping -c 3 203.0.113.10" autocomplete="off">
+                  <button type="submit" class="btn-term">Ejecutar</button>
+                </form>
+              </div>
+
+              <div class="atajos">
+                <span class="atajos-lbl">Atajos:</span>
+                <button type="button" class="chip-cmd" data-cmd="sudo ip netns list">sudo ip netns list</button>
+                <button type="button" class="chip-cmd" data-cmd="sudo ip netns exec router ip -br addr">ip -br addr</button>
+                <button type="button" class="chip-cmd" data-cmd="sudo ip netns exec router iptables -t nat -L -v -n">iptables -t nat -L -v -n</button>
+                <button type="button" class="chip-cmd" data-cmd="sudo ip netns exec casa ping -c 3 203.0.113.10">ping -c 3 203.0.113.10</button>
+              </div>
+
+              <div class="res-banner err" id="res-banner">
+                <div>
+                  <strong id="res-tit">✕ 3 paquetes enviados, 0 recibidos (100 % pérdida)</strong>
+                  <p id="res-desc">web recibió la petición de 10.10.0.2, pero no tiene ruta de vuelta hacia esa red privada. Activa MASQUERADE en router.</p>
+                </div>
+                <span class="pill pill-err" id="res-pill">Sin NAT</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel Rutas -->
+          <div role="tabpanel" id="panel-rutas" aria-labelledby="tab-rutas" hidden>
+            <div class="tab-inner">
+              <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-rutas">
+                <table>
+                  <caption id="cap-rutas">Tablas de enrutamiento de los 4 espacios de red</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Equipo</th>
+                      <th scope="col">Destino</th>
+                      <th scope="col">Puerta / enlace</th>
+                      <th scope="col">Interfaz</th>
+                      <th scope="col">Observación</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-rutas"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel NAT -->
+          <div role="tabpanel" id="panel-nat" aria-labelledby="tab-nat" hidden>
+            <div class="tab-inner">
+              <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-nat">
+                <table>
+                  <caption id="cap-nat">Reglas de traducción POSTROUTING en router (tabla nat)</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Paquetes</th>
+                      <th scope="col">Bytes</th>
+                      <th scope="col">Acción</th>
+                      <th scope="col">Origen</th>
+                      <th scope="col">Salida</th>
+                      <th scope="col">Dirección pública</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-nat"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista Carga VM (estado 3) -->
+        <div id="vista-carga-vm" class="estado-card" hidden>
+          <div>
+            <p class="kicker">Primera carga · Caché local inmutable</p>
+            <h2>Preparando máquina Linux de Redes (redes-vm)</h2>
+            <p>Esta imagen incluye el núcleo Linux 6.8 con espacios de red, NAT, cortafuegos y captura de paquetes. Se descarga una sola vez y queda guardada en tu navegador.</p>
+          </div>
+          <div>
+            <div class="prog-meta">
+              <span id="lbl-carga-vm">Armando espacios casa, router, internet y web…</span>
+              <span class="mono">68 % · 6,8 / 10 MB</span>
+            </div>
+            <progress class="prog-lg" value="68" max="100" aria-labelledby="lbl-carga-vm"></progress>
+          </div>
+          <div class="stats-4">
+            <div class="stat-tile"><span>Núcleo i386</span><strong>1,8 MB</strong></div>
+            <div class="stat-tile"><span>estado.zst (tope)</span><strong>≤ 10 MB</strong></div>
+            <div class="stat-tile"><span>Memoria libre</span><strong>49 / 74 MB</strong></div>
+            <div class="stat-tile"><span>Armado netns</span><strong>1,4 s</strong></div>
+          </div>
+          <div class="res-banner">
+            <div>
+              <strong>Caché independiente por ruta</strong>
+              <p>Se reutilizan emulador y terminal común, pero cada ruta descarga solo su propia imagen (<code>imagen-1.0.0/estado.zst</code>).</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista Error VM (estado 4) -->
+        <div id="vista-error-vm" class="estado-card" hidden>
+          <div class="error-box" role="alert">
+            <h2>No se pudo iniciar redes-vm en este dispositivo</h2>
+            <p>La descarga de <code>imagen-1.0.0/estado.zst</code> (tope 10 MB) se interrumpió o el navegador no tiene suficiente memoria libre para los 96 MB de la máquina virtual.</p>
+            <div class="acciones">
+              <button type="button" class="btn-pri" id="btn-reintentar">Reintentar carga</button>
+              <button type="button" class="btn-sec" id="btn-ver-sin-vm">Ver guía sin máquina</button>
+            </div>
+          </div>
+          <p><strong>Qué puedes comprobar:</strong> cierra otras pestañas pesadas, verifica tu conexión y vuelve a pulsar <strong>Reintentar carga</strong>. Tu avance en los retos ya aprobados no se pierde.</p>
+        </div>
+
+        <div class="pie-aula">
+          <span class="status-live err" id="status-live" role="status">Listo para corregir retorno NAT en router</span>
+          <div class="acciones">
+            <button type="button" class="btn-sec" id="btn-restaurar">Reiniciar red</button>
+            <button type="button" class="btn-pri" id="btn-comprobar">Comprobar</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const RUTAS_DATA = [
+        { eq: "casa", dest: "10.10.0.0/24", gw: "enlace directo", iface: "eth0", obs: "Red doméstica" },
+        { eq: "casa", dest: "default", gw: "via 10.10.0.1", iface: "eth0", obs: "Sale por router" },
+        { eq: "router", dest: "10.10.0.0/24", gw: "enlace directo", iface: "eth0", obs: "Lado privado" },
+        { eq: "router", dest: "198.51.100.0/30", gw: "enlace directo", iface: "eth1", obs: "Enlace punto a punto" },
+        { eq: "router", dest: "default", gw: "via 198.51.100.1", iface: "eth1", obs: "Hacia internet" },
+        { eq: "internet", dest: "198.51.100.0/30", gw: "enlace directo", iface: "eth0", obs: "Desde router" },
+        { eq: "internet", dest: "203.0.113.0/24", gw: "enlace directo", iface: "eth1", obs: "Hacia web" },
+        { eq: "web", dest: "203.0.113.0/24", gw: "enlace directo", iface: "eth0", obs: "Sin ruta a 10.10.0.0/24" }
+      ];
+
+      let estado = "est-sin-nat";
+      let nodoFiltro = "todos";
+
+      function cv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+      function drawTopo() {
+        const svg = document.getElementById("topo-svg");
+        const sup = cv("--superficie-elevada"), lin = cv("--linea"), txt = cv("--texto"), sec = cv("--secundario");
+        const red = cv("--ruta-redes"), ok = cv("--exito-texto"), err = cv("--error"), warn = cv("--aviso-texto");
+        const hasNat = estado === "est-con-nat";
+        const linkColor = hasNat ? ok : err;
+
+        const nodes = [
+          { id: "casa", x: 24,  ip: "10.10.0.2/24", sub: "eth0 · privada" },
+          { id: "router", x: 262, ip: "10.10.0.1 · .100.2", sub: hasNat ? "NAT activo" : "Sin NAT" },
+          { id: "internet", x: 500, ip: "198.51.100.1 · .113.1", sub: "Reenvío IP" },
+          { id: "web", x: 738, ip: "203.0.113.10/24", sub: "HTTP :80" }
+        ];
+
+        let s = "";
+        // Enlaces ida
+        [[202, 262], [440, 500], [678, 738]].forEach(([x1, x2], i) => {
+          const isDrop = !hasNat && i === 1;
+          s += `<line x1="${x1}" y1="68" x2="${x2}" y2="68" stroke="${hasNat ? ok : red}" stroke-width="2.6"/>`;
+          s += `<line x1="${x1}" y1="88" x2="${x2}" y2="88" stroke="${linkColor}" stroke-width="2.2" stroke-dasharray="${isDrop ? "5 4" : "none"}"/>`;
+        });
+        // Etiqueta de paquete
+        if (hasNat) {
+          s += `<rect x="330" y="128" width="280" height="24" rx="12" fill="${cv("--exito-fondo")}" stroke="${cv("--exito")}"/>`;
+          s += `<text x="470" y="144" text-anchor="middle" fill="${ok}" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">Ida y vuelta OK · 10.10.0.2 → 198.51.100.2</text>`;
+        } else {
+          s += `<rect x="320" y="128" width="300" height="24" rx="12" fill="${cv("--error-fondo")}" stroke="${cv("--error-borde")}"/>`;
+          s += `<text x="470" y="144" text-anchor="middle" fill="${err}" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">✕ Retorno perdido: web no conoce 10.10.0.2</text>`;
+        }
+
+        // Etiquetas de subred
+        s += `<text x="232" y="56" text-anchor="middle" fill="${sec}" font-size="10.2" font-family="JetBrains Mono, monospace">veth0</text>`;
+        s += `<text x="470" y="56" text-anchor="middle" fill="${sec}" font-size="10.2" font-family="JetBrains Mono, monospace">/30</text>`;
+        s += `<text x="708" y="56" text-anchor="middle" fill="${sec}" font-size="10.2" font-family="JetBrains Mono, monospace">veth2</text>`;
+
+        // Flecha retorno bloqueada
+        if (!hasNat) {
+          s += `<circle cx="470" cy="88" r="8" fill="${cv("--error-fondo")}" stroke="${err}" stroke-width="2"/>`;
+          s += `<text x="470" y="92" text-anchor="middle" fill="${err}" font-size="11" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">✕</text>`;
+        }
+
+        nodes.forEach(n => {
+          const sel = nodoFiltro === n.id;
+          const border = sel ? red : (n.id === "router" && !hasNat ? warn : (n.id === "router" && hasNat ? ok : lin));
+          s += `<g>
+            <rect x="${n.x}" y="30" width="178" height="78" rx="12" fill="${sup}" stroke="${border}" stroke-width="${sel ? 2.6 : 1.5}"/>
+            <text x="${n.x + 89}" y="55" text-anchor="middle" fill="${txt}" font-size="13.5" font-weight="800" font-family="JetBrains Mono, monospace">${n.id}</text>
+            <text x="${n.x + 89}" y="75" text-anchor="middle" fill="${red}" font-size="10.6" font-weight="700" font-family="JetBrains Mono, monospace">${n.ip}</text>
+            <text x="${n.x + 89}" y="94" text-anchor="middle" fill="${n.id === "router" ? (hasNat ? ok : warn) : sec}" font-size="10.8" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">${n.sub}</text>
+          </g>`;
+        });
+        svg.innerHTML = s;
+      }
+
+      function renderRutas() {
+        const rows = nodoFiltro === "todos" ? RUTAS_DATA : RUTAS_DATA.filter(r => r.eq === nodoFiltro);
+        document.getElementById("tbody-rutas").innerHTML = rows.map(r => `
+          <tr>
+            <th scope="row" class="mono">${r.eq}</th>
+            <td class="mono">${r.dest}</td>
+            <td class="mono">${r.gw}</td>
+            <td class="mono">${r.iface}</td>
+            <td>${r.obs}</td>
+          </tr>`).join("");
+      }
+
+      function renderNat() {
+        const tbody = document.getElementById("tbody-nat");
+        if (estado === "est-con-nat") {
+          tbody.innerHTML = `<tr><th scope="row" class="mono">3</th><td class="mono">252</td><td><span class="pill pill-ok">MASQUERADE</span></td><td class="mono">10.10.0.0/24</td><td class="mono">eth1</td><td class="mono">198.51.100.2</td></tr>`;
+        } else {
+          tbody.innerHTML = `<tr><th scope="row" class="mono">0</th><td class="mono">0</td><td><span class="pill pill-err">Sin regla</span></td><td class="mono">10.10.0.0/24</td><td class="mono">eth1</td><td class="mono">No traducida</td></tr>`;
+        }
+      }
+
+      function renderTerminal() {
+        const out = document.getElementById("term-out");
+        const banner = document.getElementById("res-banner");
+        const topPill = document.getElementById("topo-pill");
+        const status = document.getElementById("status-live");
+        const vmPill = document.getElementById("estado-vm-pill");
+
+        if (estado === "est-con-nat") {
+          out.innerHTML = `<span class="ts">Alpine Linux 3.21 (i386) · 4 espacios ip netns listos en 1,4 s · memoria libre 49/74 MB</span>
+<span class="tp">alumno@redes:~$</span> sudo ip netns exec router iptables -t nat -A POSTROUTING -s 10.10.0.0/24 -o eth1 -j MASQUERADE
+<span class="tp">alumno@redes:~$</span> sudo ip netns exec casa ping -c 3 203.0.113.10
+PING 203.0.113.10 (203.0.113.10): 56 data bytes
+64 bytes from 203.0.113.10: seq=0 ttl=62 time=0.44 ms
+64 bytes from 203.0.113.10: seq=1 ttl=62 time=0.41 ms
+64 bytes from 203.0.113.10: seq=2 ttl=62 time=0.42 ms
+<span class="tok">--- 203.0.113.10 ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss</span>
+<span class="tp">alumno@redes:~$</span> <span class="ts"># contador MASQUERADE: 3 pkts · 252 bytes</span>`;
+          banner.className = "res-banner ok";
+          document.getElementById("res-tit").textContent = "✓ Reto aprobado · NAT MASQUERADE activo";
+          document.getElementById("res-desc").textContent = "casa (10.10.0.2) alcanzó web (203.0.113.10) y recibió respuesta gracias a la traducción en eth1 de router.";
+          document.getElementById("res-pill").className = "pill pill-ok";
+          document.getElementById("res-pill").textContent = "0 % pérdida";
+          topPill.className = "pill pill-ok";
+          topPill.textContent = "✓ Ida y vuelta OK (NAT activo)";
+          vmPill.className = "pill pill-ok";
+          vmPill.textContent = "● VM lista · $ alumno";
+          status.className = "status-live ok";
+          status.textContent = "Reto aprobado · +25 XP guardados";
+        } else {
+          out.innerHTML = `<span class="ts">Alpine Linux 3.21 (i386) · 4 espacios ip netns listos en 1,4 s · memoria libre 49/74 MB</span>
+<span class="tp">alumno@redes:~$</span> sudo ip netns list
+web (id: 3)
+internet (id: 2)
+router (id: 1)
+casa (id: 0)
+<span class="tp">alumno@redes:~$</span> sudo ip netns exec casa ping -c 3 203.0.113.10
+PING 203.0.113.10 (203.0.113.10): 56 data bytes
+<span class="terr">--- 203.0.113.10 ping statistics ---
+3 packets transmitted, 0 packets received, 100% packet loss</span>
+<span class="twarn"># pista: router reenvía hacia eth1 sin traducir el origen 10.10.0.2</span>
+<span class="tp">alumno@redes:~$</span>`;
+          banner.className = "res-banner err";
+          document.getElementById("res-tit").textContent = "✕ 3 paquetes enviados, 0 recibidos (100 % pérdida)";
+          document.getElementById("res-desc").textContent = "web no tiene ruta hacia la red privada 10.10.0.0/24. Añade MASQUERADE en router y vuelve a probar.";
+          document.getElementById("res-pill").className = "pill pill-err";
+          document.getElementById("res-pill").textContent = "Sin NAT";
+          topPill.className = "pill pill-err";
+          topPill.textContent = "✕ Retorno perdido sin NAT";
+          vmPill.className = "pill pill-ok";
+          vmPill.textContent = "● VM lista · $ alumno";
+          status.className = "status-live err";
+          status.textContent = "Sin NAT: aplica MASQUERADE en router";
+        }
+      }
+
+      function applyState(est) {
+        estado = est;
+        document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.setAttribute("aria-pressed", b.dataset.est === est ? "true" : "false"));
+        const active = est === "est-sin-nat" || est === "est-con-nat";
+        document.getElementById("vista-vm-activa").hidden = !active;
+        document.getElementById("vista-carga-vm").hidden = est !== "est-carga-vm";
+        document.getElementById("vista-error-vm").hidden = est !== "est-error-vm";
+
+        if (est === "est-carga-vm") {
+          document.getElementById("topo-pill").className = "pill pill-warn";
+          document.getElementById("topo-pill").textContent = "⏳ Armando 4 equipos…";
+          document.getElementById("status-live").className = "status-live";
+          document.getElementById("status-live").textContent = "Descargando imagen-1.0.0/estado.zst (68 %)";
+        } else if (est === "est-error-vm") {
+          document.getElementById("topo-pill").className = "pill pill-err";
+          document.getElementById("topo-pill").textContent = "✕ VM detenida";
+          document.getElementById("status-live").className = "status-live err";
+          document.getElementById("status-live").textContent = "Error al cargar la imagen de Redes";
+        } else {
+          renderTerminal();
+        }
+        renderRutas();
+        renderNat();
+        drawTopo();
+      }
+
+      // Tabs MWG
+      const tabs = [...document.querySelectorAll('.tablist [role="tab"]')];
+      const panels = [document.getElementById("panel-term"), document.getElementById("panel-rutas"), document.getElementById("panel-nat")];
+      function selTab(tab) {
+        tabs.forEach((t, i) => {
+          const on = t === tab;
+          t.setAttribute("aria-selected", on ? "true" : "false");
+          t.toggleAttribute("focusgroupstart", on);
+          panels[i].hidden = !on;
+          panels[i].tabIndex = on ? 0 : -1;
+        });
+      }
+      tabs.forEach((t, i) => {
+        t.addEventListener("click", () => selTab(t));
+        t.addEventListener("keydown", e => {
+          let next = null;
+          if (e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+          else if (e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+          if (next) { e.preventDefault(); selTab(next); next.focus(); }
+        });
+      });
+
+      document.querySelectorAll(".nodo-btn").forEach(b => b.addEventListener("click", () => {
+        nodoFiltro = b.dataset.nodo;
+        document.querySelectorAll(".nodo-btn").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+        renderRutas();
+        drawTopo();
+      }));
+      document.querySelectorAll(".chip-cmd").forEach(b => b.addEventListener("click", () => {
+        document.getElementById("term-in").value = b.dataset.cmd;
+        document.getElementById("term-in").focus();
+      }));
+      document.getElementById("term-form").addEventListener("submit", e => {
+        e.preventDefault();
+        const cmd = document.getElementById("term-in").value.toLowerCase();
+        if (cmd.includes("masquerade")) applyState("est-con-nat");
+        else if (cmd.includes("ping")) applyState(estado === "est-con-nat" ? "est-con-nat" : "est-sin-nat");
+      });
+      document.getElementById("btn-comprobar").addEventListener("click", () => applyState("est-con-nat"));
+      document.getElementById("btn-restaurar").addEventListener("click", () => applyState("est-sin-nat"));
+      document.getElementById("btn-reintentar").addEventListener("click", () => applyState("est-carga-vm"));
+      document.getElementById("btn-ver-sin-vm").addEventListener("click", () => { applyState("est-sin-nat"); selTab(document.getElementById("tab-rutas")); });
+      document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.addEventListener("click", () => applyState(b.dataset.est)));
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const lbl = theme === "claro" ? "Tema oscuro" : "Tema claro";
+        document.getElementById("btn-tema").textContent = lbl;
+        document.getElementById("btn-tema-cab").textContent = lbl;
+        drawTopo();
+      }
+      const toggleTheme = () => setTheme(document.documentElement.getAttribute("data-theme") === "claro" ? "oscuro" : "claro");
+      document.getElementById("btn-tema").addEventListener("click", toggleTheme);
+      document.getElementById("btn-tema-cab").addEventListener("click", toggleTheme);
+
+      applyState("est-sin-nat");
+    })();
+  </script>
+</body>
+</html>
