@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Etapa 39 · 39_1 Aula Nube y CI/CD · Pipeline CI (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fda4af;
+      --error-fondo: #2d1218;
+      --error-borde: #fb7185;
+      --ruta-nube: #22d3ee;
+      --tinta-nube: #042028;
+      --nube-suave: rgb(34 211 238 / 0.13);
+      --nube-borde: rgb(34 211 238 / 0.46);
+      --term-fondo: #090f1b;
+      --term-cab: #10192b;
+      --term-borde: #24324a;
+      --term-texto: #e6edf6;
+      --term-sec: #b4c3d6;
+      --term-prompt: #22d3ee;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      --term-warn: #fde68a;
+      --fuente: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #9f1239;
+      --error-fondo: #fff1f2;
+      --error-borde: #be123c;
+      --ruta-nube: #155e75;
+      --tinta-nube: #ffffff;
+      --nube-suave: rgb(21 94 117 / 0.09);
+      --nube-borde: rgb(21 94 117 / 0.38);
+      --term-fondo: #0c1424;
+      --term-cab: #162135;
+      --term-borde: #2c3d59;
+      --term-texto: #eef3fa;
+      --term-sec: #c3d3e6;
+      --term-prompt: #67e8f9;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      --term-warn: #fde68a;
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: var(--fuente); font-variant-numeric: tabular-nums;
+      font-size: 14px; line-height: 1.48;
+      display: flex; flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono, .term-out, .term-input {
+      font-family: var(--mono);
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, input, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    :focus-visible { outline: 3px solid var(--ruta-nube); outline-offset: 2px; }
+
+    .maqueta-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 20px; background: var(--fondo-codigo); border-bottom: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .modo-grupo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 30px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--ruta-nube); background: var(--nube-suave); color: var(--ruta-nube);
+    }
+
+    .cab { background: var(--superficie); border-bottom: 1px solid var(--linea); padding: 0 20px; }
+    .cab-in {
+      max-width: 1400px; margin: 0 auto; min-height: 56px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; white-space: nowrap; }
+    .isotipo { width: 24px; height: 24px; flex: none; color: var(--texto); }
+    .sep-v { width: 1px; height: 20px; background: var(--linea); }
+    .ruta-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--nube-suave); border: 1px solid var(--nube-borde);
+      color: var(--ruta-nube); font-size: 12px; font-weight: 800; white-space: nowrap;
+    }
+    .ruta-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ruta-nube); }
+    .nivel-lbl { font-size: 12.5px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+    .prog-mini { display: inline-flex; align-items: center; gap: 8px; }
+    progress {
+      appearance: none; -webkit-appearance: none;
+      border: 0 solid; overflow: clip; border-radius: 999px;
+      background: var(--superficie-elevada); block-size: 9px; inline-size: 112px; display: block;
+    }
+    progress.prog-lg { block-size: 12px; inline-size: 100%; }
+    progress::-webkit-progress-bar { background: var(--superficie-elevada); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--ruta-nube); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--ruta-nube); border-radius: 999px; }
+
+    .btn-sec {
+      min-height: 34px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-pri {
+      min-height: 38px; padding: 0 16px; border-radius: 9px;
+      border: 1px solid var(--ruta-nube); background: var(--ruta-nube);
+      color: var(--tinta-nube); font-size: 13px; font-weight: 800; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+
+    .franja { background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); padding: 7px 20px; }
+    .franja-in {
+      max-width: 1400px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--secundario);
+    }
+    .franja-grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 800; white-space: nowrap;
+      border: 1px solid var(--linea); background: var(--superficie); color: var(--texto);
+    }
+    .pill-nube { background: var(--nube-suave); border-color: var(--nube-borde); color: var(--ruta-nube); }
+    .pill-ok { background: var(--exito-fondo); border-color: var(--exito); color: var(--exito-texto); }
+    .pill-warn { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+    .pill-err { background: var(--error-fondo); border-color: var(--error-borde); color: var(--error); }
+
+    .workspace {
+      flex: 1; max-width: 1440px; width: 100%; margin: 0 auto;
+      padding: 14px 20px 26px;
+      display: grid; grid-template-columns: minmax(320px, 390px) minmax(0, 1fr); gap: 16px; align-items: start;
+    }
+    @media (max-width: 1280px) {
+      .workspace { grid-template-columns: minmax(290px, 350px) minmax(0, 1fr); gap: 12px; padding-inline: 16px; }
+    }
+
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px;
+      min-width: 0; overflow: hidden;
+    }
+    .guia-panel { padding: 18px; display: flex; flex-direction: column; gap: 13px; }
+    .kicker { margin: 0 0 3px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ruta-nube); }
+    h1 { margin: 0 0 4px; font-size: 21px; line-height: 1.2; letter-spacing: -0.02em; }
+    .sub-guia { margin: 0; font-size: 13.5px; color: var(--secundario); }
+    .bloque { padding: 12px 14px; border-radius: 11px; background: var(--fondo); border: 1px solid var(--linea); }
+    .bloque-num { margin: 0 0 5px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ruta-nube); }
+    .bloque p { margin: 0; font-size: 13px; color: var(--texto); }
+    .bloque code {
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      padding: 1px 5px; border-radius: 5px; font-size: 12px;
+    }
+    .ejemplo-code {
+      margin: 6px 0 0; padding: 9px 11px; border-radius: 8px;
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      font-size: 11.5px; line-height: 1.5; color: var(--texto); overflow-x: auto;
+    }
+    .bloque-tarea {
+      border-color: var(--nube-borde);
+      background: color-mix(in srgb, var(--nube-suave) 60%, var(--fondo));
+    }
+    details.pista { padding: 10px 13px; border-radius: 11px; background: var(--fondo); border: 1px solid var(--linea); }
+    details.pista summary {
+      list-style: none; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--texto);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    details.pista summary::-webkit-details-marker { display: none; }
+    details.pista summary::after { content: "▾"; color: var(--secundario); }
+    details.pista[open] summary::after { content: "▴"; }
+    details.pista p { margin: 7px 0 0; font-size: 12.5px; color: var(--secundario); }
+    .chips-lim { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-meta {
+      padding: 3px 9px; border-radius: 999px;
+      border: 1px solid var(--linea); background: var(--superficie-elevada);
+      font-size: 11.5px; font-weight: 700; color: var(--secundario);
+    }
+
+    .col-der { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .pipe-head {
+      padding: 10px 16px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .pipe-head h2 { margin: 0; font-size: 14px; font-weight: 800; color: var(--texto); }
+    .pipe-body { padding: 12px 14px 10px; }
+    .pipe-svg { width: 100%; height: auto; display: block; }
+    .pipe-pie {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 14px 10px; border-top: 1px solid var(--linea); font-size: 12px; color: var(--secundario);
+    }
+    .etapas-btn-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .etapa-btn {
+      min-height: 28px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--texto);
+    }
+    .etapa-btn[aria-pressed="true"] {
+      border-color: var(--ruta-nube); background: var(--nube-suave); color: var(--ruta-nube);
+    }
+
+    .tabs-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 0 12px; min-height: 44px;
+    }
+    .tablist { display: flex; align-items: stretch; gap: 2px; overflow-x: auto; }
+    .tab-btn {
+      position: relative; flex: none; padding: 0 13px; min-height: 44px; border: 0;
+      background: transparent; color: var(--secundario); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .tab-btn[aria-selected="true"] { color: var(--texto); }
+    .tab-btn[aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 0; border-block-end: 3px solid var(--ruta-nube);
+    }
+    .tab-inner { padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+
+    .term-box { border-radius: 11px; overflow: hidden; border: 1px solid var(--term-borde); background: var(--term-fondo); }
+    .term-cab {
+      padding: 7px 12px; background: var(--term-cab); border-bottom: 1px solid var(--term-borde);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; color: var(--term-sec);
+    }
+    .term-dots { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #475569; }
+    .dot.ok { background: #22c55e; }
+    .term-out {
+      margin: 0; padding: 13px 15px; min-height: 215px; max-height: 265px; overflow: auto;
+      font-size: 12px; line-height: 1.56; color: var(--term-texto); white-space: pre-wrap;
+    }
+    .tp { color: var(--term-prompt); font-weight: 700; }
+    .ts { color: var(--term-sec); }
+    .tok { color: var(--term-ok); font-weight: 700; }
+    .terr { color: var(--term-err); font-weight: 700; }
+    .twarn { color: var(--term-warn); font-weight: 700; }
+
+    .term-form {
+      display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+      background: var(--term-cab); border-top: 1px solid var(--term-borde);
+    }
+    .term-form label { color: var(--term-prompt); font-family: var(--mono); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .term-input {
+      flex: 1; min-width: 140px; min-height: 34px; padding: 0 10px; border-radius: 7px;
+      background: var(--term-fondo); border: 1px solid #52688a; color: var(--term-texto); font-size: 12.5px;
+    }
+    .btn-term {
+      min-height: 34px; padding: 0 12px; border-radius: 7px;
+      background: #1f2d45; border: 1px solid #6b81a3; color: #f8fafc;
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+
+    .atajos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .atajos-lbl { font-size: 11.5px; font-weight: 700; color: var(--secundario); }
+    .chip-cmd {
+      min-height: 29px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+    }
+
+    .yaml-pre {
+      margin: 0; padding: 14px; border-radius: 10px;
+      background: var(--term-fondo); border: 1px solid var(--term-borde);
+      color: var(--term-texto); font-size: 12.2px; line-height: 1.55; overflow-x: auto;
+    }
+    .yk { color: var(--term-prompt); font-weight: 700; }
+    .yc { color: var(--term-sec); }
+
+    .res-banner {
+      padding: 11px 14px; border-radius: 10px; border: 1px solid var(--linea);
+      background: var(--superficie-elevada); font-size: 13px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .res-banner.err { background: var(--error-fondo); border-color: var(--error-borde); color: var(--error); }
+    .res-banner.ok { background: var(--exito-fondo); border-color: var(--exito); color: var(--exito-texto); }
+    .res-banner.warn { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+    .res-banner p { margin: 2px 0 0; color: var(--texto); font-size: 12.5px; }
+
+    .table-wrapper { overflow-x: auto; border: 1px solid var(--linea); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    caption { text-align: left; padding: 9px 12px; font-size: 12px; font-weight: 700; color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); }
+    th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+    thead th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secundario); background: var(--fondo); }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+
+    .estado-card { padding: 24px; display: flex; flex-direction: column; gap: 15px; background: var(--fondo); }
+    .estado-card h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .estado-card p { margin: 0; font-size: 13.5px; color: var(--secundario); max-width: 65ch; }
+    .prog-meta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: var(--texto); margin-bottom: 6px; }
+    .stats-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .stat-tile { padding: 11px 12px; border-radius: 10px; background: var(--superficie); border: 1px solid var(--linea); }
+    .stat-tile span { display: block; font-size: 11.5px; font-weight: 700; color: var(--secundario); }
+    .stat-tile strong { display: block; margin-top: 3px; font-size: 14px; color: var(--texto); font-family: var(--mono); }
+    .error-box {
+      padding: 18px; border-radius: 12px;
+      background: var(--error-fondo); border: 1px solid var(--error-borde);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .error-box h2 { margin: 0; font-size: 19px; color: var(--error); }
+    .error-box p { margin: 0; font-size: 13.5px; color: var(--texto); }
+
+    .pie-aula {
+      padding: 11px 14px; border-top: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: var(--superficie-elevada);
+    }
+    .status-live { font-size: 12.5px; font-weight: 700; color: var(--secundario); }
+    .status-live.ok { color: var(--exito-texto); }
+    .status-live.err { color: var(--error); }
+    .acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estados de la maqueta">
+    <span><strong>Etapa 39 · 39_1 Aula Nube y CI/CD · Pipeline CI (PC 1440 px)</strong> · Ruta 11 Nube y CI/CD</span>
+    <div class="modo-grupo">
+      <button type="button" class="modo-btn" data-est="est-ci-rojo" aria-pressed="true">1 · Pipeline rojo (exit 1)</button>
+      <button type="button" class="modo-btn" data-est="est-ci-verde" aria-pressed="false">2 · Pipeline verde (aprobado)</button>
+      <button type="button" class="modo-btn" data-est="est-carga-vm" aria-pressed="false">3 · Primera carga ci-vm</button>
+      <button type="button" class="modo-btn" data-est="est-error-vm" aria-pressed="false">4 · Error recuperable</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cab-in">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio" aria-label="NEXUS LABS, ir a tu inicio">
+          <svg class="isotipo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <path d="M28 74V26L72 74V26" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8.5" fill="var(--superficie)" stroke="currentColor" stroke-width="5.5"/>
+            <circle cx="72" cy="26" r="10.5" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="ruta-chip"><span class="ruta-dot" aria-hidden="true"></span><span>11 · Nube y CI/CD</span></span>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="nivel-lbl">NUBE-2 · Reto 2 de 4 · Pruebas y códigos de salida</span>
+      </div>
+      <div class="cab-der">
+        <div class="prog-mini">
+          <span class="nivel-lbl" id="lbl-prog-cab">7 / 10 niveles</span>
+          <progress value="7" max="10" aria-labelledby="lbl-prog-cab"></progress>
+        </div>
+        <button type="button" class="btn-sec" id="btn-tema-cab">Tema claro</button>
+        <a class="btn-sec" href="#ruta-nube">Volver a la ruta</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="franja">
+    <div class="franja-in">
+      <div class="franja-grp">
+        <span class="pill pill-nube">ci-vm · Alpine 3.21 (i386)</span>
+        <span>Entorno propuesto (aún sin construir ni probar en navegador) · Git 2.47.3 y ejecutor Go 386 · <code>sudo</code> en <code>alumno</code>.</span>
+      </div>
+      <div class="franja-grp">
+        <span class="pill pill-warn">ci-vm sin probar</span>
+        <span class="pill">96 MB RAM · ≤ 10 MB</span>
+        <span class="mono" style="font-size:11.5px;">entorno-nube-vm</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <aside class="panel guia-panel" aria-label="Guía del reto">
+      <div>
+        <p class="kicker">Parte 1 · NUBE-2 · Integración continua</p>
+        <h1>Detén el empaquetado si fallan las pruebas</h1>
+        <p class="sub-guia">Configura el paso <code>pruebas</code> en <code>.nexus-ci.yml</code> para cortar el flujo con código distinto de cero cuando un caso falle.</p>
+      </div>
+
+      <div class="bloque">
+        <p class="bloque-num">1 · Aprende</p>
+        <p>En CI, un paso termina bien con <strong>código 0</strong> y falla con <strong>código distinto de 0</strong> (por ejemplo <code>exit 1</code>). Si las pruebas fallan, las etapas siguientes no deben compilar ni publicar un artefacto defectuoso.</p>
+      </div>
+
+      <div class="bloque">
+        <p class="bloque-num">2 · Mira el ejemplo</p>
+        <pre class="ejemplo-code"><code>sudo nexus-ci run .nexus-ci.yml
+# o revisa la causa del último fallo:
+nexus-ci log --etapa pruebas</code></pre>
+      </div>
+
+      <div class="bloque bloque-tarea">
+        <p class="bloque-num">3 · Tu tarea</p>
+        <p>Ejecuta el pipeline actual para ver el corte en <strong>pruebas</strong> (<code>exit 1</code>), corrige la condición de envío gratuito en <code>envio.go</code> y relanza <code>nexus-ci run</code> hasta obtener artefacto firmado con <code>SHA-256</code>.</p>
+      </div>
+
+      <details class="pista">
+        <summary>Ver pista</summary>
+        <p>La prueba <code>TestEnvioGratisSocio</code> espera <code>0</code> pero recibe <code>12000</code>. El empaquetado se omite automáticamente hasta que el paso 2 devuelva <code>exit 0</code>.</p>
+      </details>
+
+      <div class="chips-lim">
+        <span class="chip-meta">96 MB RAM</span>
+        <span class="chip-meta">imagen ≤ 10 MB</span>
+        <span class="chip-meta">Sin AWS/GCP/Azure</span>
+        <span class="chip-meta">Sin k3s ni motor Docker</span>
+      </div>
+    </aside>
+
+    <div class="col-der">
+      <section class="panel" aria-labelledby="pipe-titulo">
+        <div class="pipe-head">
+          <h2 id="pipe-titulo">Ejecución del flujo CI local (.nexus-ci.yml)</h2>
+          <span class="pill pill-err" id="pipe-pill">✕ Detenido en etapa 2 (exit 1)</span>
+        </div>
+        <div class="pipe-body">
+          <svg class="pipe-svg" id="pipe-svg" viewBox="0 0 940 162" role="img" aria-label="Flujo de 4 etapas CI: Preparar, Pruebas, Compilar y Empaquetar"></svg>
+        </div>
+        <div class="pipe-pie">
+          <div class="etapas-btn-row" role="group" aria-label="Filtrar registro por etapa">
+            <span>Etapa:</span>
+            <button type="button" class="etapa-btn" data-et="todas" aria-pressed="true">Todas</button>
+            <button type="button" class="etapa-btn" data-et="preparar" aria-pressed="false">1 · Preparar</button>
+            <button type="button" class="etapa-btn" data-et="pruebas" aria-pressed="false">2 · Pruebas</button>
+            <button type="button" class="etapa-btn" data-et="compilar" aria-pressed="false">3 · Compilar</button>
+            <button type="button" class="etapa-btn" data-et="empaquetar" aria-pressed="false">4 · Empaquetar</button>
+          </div>
+          <span>Ejecutor Go 386 en memoria · <strong>Sin nube externa</strong></span>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Entorno CI de Nube">
+        <div id="vista-vm-activa">
+          <div class="tabs-bar">
+            <div class="tablist" role="tablist" aria-label="Herramientas del banco de Nube">
+              <button type="button" role="tab" class="tab-btn" id="tab-term" aria-selected="true">Terminal Linux v86</button>
+              <button type="button" role="tab" class="tab-btn" id="tab-yaml" aria-selected="false">.nexus-ci.yml</button>
+              <button type="button" role="tab" class="tab-btn" id="tab-art" aria-selected="false">Artefactos y caché</button>
+            </div>
+            <span class="pill pill-warn" id="estado-vm-pill">● Maqueta · ci-vm sin probar</span>
+          </div>
+
+          <div role="tabpanel" id="panel-term" aria-labelledby="tab-term" tabindex="0">
+            <div class="tab-inner">
+              <div class="term-box">
+                <div class="term-cab">
+                  <div class="term-dots">
+                    <span class="dot" aria-hidden="true"></span>
+                    <span class="dot" aria-hidden="true"></span>
+                    <span class="dot ok" aria-hidden="true"></span>
+                    <span class="mono" style="margin-left:5px;">alumno@nube: ~</span>
+                  </div>
+                  <span>v86 0.5.530 · Alpine 3.21 · Git 2.47.3 · imagen-1.0.0</span>
+                </div>
+                <pre class="term-out" id="term-out"></pre>
+                <form class="term-form" id="term-form">
+                  <label for="term-in">alumno@nube:~$</label>
+                  <input id="term-in" class="term-input" type="text" value="nexus-ci run .nexus-ci.yml" autocomplete="off">
+                  <button type="submit" class="btn-term">Ejecutar</button>
+                </form>
+              </div>
+
+              <div class="atajos">
+                <span class="atajos-lbl">Atajos:</span>
+                <button type="button" class="chip-cmd" data-cmd="nexus-ci run .nexus-ci.yml">nexus-ci run</button>
+                <button type="button" class="chip-cmd" data-cmd="nexus-ci log --etapa pruebas">nexus-ci log --etapa pruebas</button>
+                <button type="button" class="chip-cmd" data-cmd="echo $?">echo $?</button>
+                <button type="button" class="chip-cmd" data-cmd="sudo nexus-ci verify tienda-v2.tar.gz">verificar SHA-256</button>
+              </div>
+
+              <div class="res-banner err" id="res-banner">
+                <div>
+                  <strong id="res-tit">✕ Etapa 2 «Pruebas» falló con código de salida 1</strong>
+                  <p id="res-desc">Las etapas 3 «Compilar» y 4 «Empaquetar» fueron omitidas para impedir publicar un artefacto roto.</p>
+                </div>
+                <span class="pill pill-err" id="res-pill">exit 1</span>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-yaml" aria-labelledby="tab-yaml" hidden>
+            <div class="tab-inner">
+              <pre class="yaml-pre"><code><span class="yc"># Flujo declarativo local ejecutado por nexus-ci dentro de ci-vm</span>
+<span class="yk">nombre:</span> entrega-tienda
+<span class="yk">cache:</span>
+  <span class="yk">clave:</span> gomod-v1-386
+  <span class="yk">rutas:</span> [.cache/mod]
+<span class="yk">etapas:</span>
+  - <span class="yk">id:</span> preparar
+    <span class="yk">orden:</span> git checkout --quiet && ls -la envio.go
+  - <span class="yk">id:</span> pruebas
+    <span class="yk">orden:</span> go test -v ./...
+    <span class="yk">detener_si_falla:</span> true
+  - <span class="yk">id:</span> compilar
+    <span class="yk">orden:</span> GOARCH=386 go build -o dist/tienda ./cmd/tienda
+  - <span class="yk">id:</span> empaquetar
+    <span class="yk">orden:</span> tar -czf dist/tienda-v2.tar.gz dist/tienda && sha256sum dist/tienda-v2.tar.gz
+    <span class="yk">artefacto:</span> dist/tienda-v2.tar.gz</code></pre>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-art" aria-labelledby="tab-art" hidden>
+            <div class="tab-inner">
+              <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-art">
+                <table>
+                  <caption id="cap-art">Artefactos generados y estado de la caché local</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Recurso</th>
+                      <th scope="col">Tipo</th>
+                      <th scope="col">Tamaño</th>
+                      <th scope="col">Suma SHA-256 / clave</th>
+                      <th scope="col">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-art"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="vista-carga-vm" class="estado-card" hidden>
+          <div>
+            <p class="kicker">Primera carga · Caché local inmutable</p>
+            <h2>Preparando máquina Linux de Nube y CI/CD (ci-vm)</h2>
+            <p>Diseño previsto para Alpine 3.21 con Git 2.47.3 y ejecutor Go 386. Esta imagen todavía <strong>no ha sido construida ni probada en un navegador ni teléfono real</strong>.</p>
+          </div>
+          <div>
+            <div class="prog-meta">
+              <span id="lbl-carga-vm">Verificando imagen local y espacio de trabajo…</span>
+              <span class="mono">72 % · 7,2 / 10 MB</span>
+            </div>
+            <progress class="prog-lg" value="72" max="100" aria-labelledby="lbl-carga-vm"></progress>
+          </div>
+          <div class="stats-4">
+            <div class="stat-tile"><span>estado.zst (tope)</span><strong>≤ 10 MB</strong></div>
+            <div class="stat-tile"><span>Memoria VM</span><strong>96 MB RAM</strong></div>
+            <div class="stat-tile"><span>Estado técnico</span><strong>Sin probar</strong></div>
+            <div class="stat-tile"><span>Aislamiento</span><strong>Sin nube externa</strong></div>
+          </div>
+          <div class="res-banner warn">
+            <div>
+              <strong>Límite transparente del entorno</strong>
+              <p>Se reutilizan emulador y terminal común (<code>imagen-1.0.0/estado.zst</code>). No se ejecutan demonios de contenedores pesados, clústeres Kubernetes ni cuentas reales en AWS, GCP o Azure.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="vista-error-vm" class="estado-card" hidden>
+          <div class="error-box" role="alert">
+            <h2>No se pudo iniciar ci-vm en este dispositivo</h2>
+            <p>La descarga de <code>imagen-1.0.0/estado.zst</code> (tope 10 MB) se interrumpió o no hay suficiente memoria libre para reservar los 96 MB de la máquina virtual.</p>
+            <div class="acciones">
+              <button type="button" class="btn-pri" id="btn-reintentar">Reintentar carga</button>
+              <button type="button" class="btn-sec" id="btn-ver-sin-vm">Ver guía sin máquina</button>
+            </div>
+          </div>
+          <p><strong>Qué puedes comprobar:</strong> cierra otras pestañas pesadas, verifica tu conexión y pulsa <strong>Reintentar carga</strong>. Tu progreso en retos aprobados se conserva.</p>
+        </div>
+
+        <div class="pie-aula">
+          <span class="status-live err" id="status-live" role="status">Pipeline detenido: corrige envio.go y vuelve a comprobar</span>
+          <div class="acciones">
+            <button type="button" class="btn-sec" id="btn-restaurar">Reiniciar flujo</button>
+            <button type="button" class="btn-pri" id="btn-comprobar">Comprobar</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      let estado = "est-ci-rojo";
+      let etapaFiltro = "todas";
+      function cv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+      function drawPipe() {
+        const svg = document.getElementById("pipe-svg");
+        const sup = cv("--superficie-elevada"), lin = cv("--linea"), txt = cv("--texto"), sec = cv("--secundario");
+        const nube = cv("--ruta-nube"), ok = cv("--exito-texto"), err = cv("--error"), warn = cv("--aviso-texto");
+        const okBg = cv("--exito-fondo"), errBg = cv("--error-fondo"), warnBg = cv("--aviso-fondo");
+        const verde = estado === "est-ci-verde";
+        const cargando = estado === "est-carga-vm";
+        const errorVm = estado === "est-error-vm";
+
+        const stages = [
+          { id: "preparar", x: 24,  num: "1 · Preparar",   sub: "Git + caché",     st: cargando || errorVm ? "Pendiente" : "OK · 0,4 s", col: cargando || errorVm ? sec : ok },
+          { id: "pruebas",  x: 262, num: "2 · Pruebas",    sub: "go test ./...",   st: verde ? "OK · exit 0" : (cargando || errorVm ? "En espera" : "Fallo · exit 1"), col: verde ? ok : (cargando || errorVm ? sec : err) },
+          { id: "compilar", x: 500, num: "3 · Compilar",   sub: "GOARCH=386",      st: verde ? "OK · 1,8 s" : "Omitida", col: verde ? ok : sec },
+          { id: "empaquetar", x: 738, num: "4 · Empaquetar", sub: "tar + SHA-256", st: verde ? "OK · 1,2 MB" : "Omitida", col: verde ? ok : sec }
+        ];
+
+        let s = "";
+        [[202, 262], [440, 500], [678, 738]].forEach(([x1, x2], i) => {
+          const lineCol = verde ? ok : (i === 0 && !cargando && !errorVm ? ok : (i === 1 && !verde ? err : lin));
+          const dash = (!verde && i >= 1) || cargando || errorVm ? "5 4" : "none";
+          s += `<line x1="${x1}" y1="69" x2="${x2}" y2="69" stroke="${lineCol}" stroke-width="2.6" stroke-dasharray="${dash}"/>`;
+        });
+
+        stages.forEach(st => {
+          const sel = etapaFiltro === st.id;
+          const border = sel ? nube : (st.col === err ? err : (st.col === ok ? cv("--exito") : lin));
+          s += `<g>
+            <rect x="${st.x}" y="28" width="178" height="82" rx="12" fill="${sup}" stroke="${border}" stroke-width="${sel ? 2.6 : 1.6}"/>
+            <text x="${st.x + 89}" y="53" text-anchor="middle" fill="${txt}" font-size="13" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">${st.num}</text>
+            <text x="${st.x + 89}" y="73" text-anchor="middle" fill="${nube}" font-size="10.8" font-weight="700" font-family="JetBrains Mono, monospace">${st.sub}</text>
+            <text x="${st.x + 89}" y="94" text-anchor="middle" fill="${st.col}" font-size="10.8" font-weight="700" font-family="JetBrains Mono, monospace">${st.st}</text>
+          </g>`;
+        });
+
+        if (verde) {
+          s += `<rect x="305" y="128" width="330" height="24" rx="12" fill="${okBg}" stroke="${cv("--exito")}"/>`;
+          s += `<text x="470" y="144" text-anchor="middle" fill="${ok}" font-size="11.2" font-weight="700" font-family="JetBrains Mono, monospace">✓ Exit 0 · Artefacto tienda-v2.tar.gz listo</text>`;
+        } else if (cargando) {
+          s += `<rect x="315" y="128" width="310" height="24" rx="12" fill="${warnBg}" stroke="${cv("--aviso-borde")}"/>`;
+          s += `<text x="470" y="144" text-anchor="middle" fill="${warn}" font-size="11.2" font-weight="700" font-family="JetBrains Mono, monospace">⏳ Preparando ci-vm (sin probar aún)</text>`;
+        } else if (errorVm) {
+          s += `<rect x="330" y="128" width="280" height="24" rx="12" fill="${errBg}" stroke="${err}"/>`;
+          s += `<text x="470" y="144" text-anchor="middle" fill="${err}" font-size="11.2" font-weight="700" font-family="JetBrains Mono, monospace">✕ VM detenida antes de iniciar CI</text>`;
+        } else {
+          s += `<rect x="300" y="128" width="340" height="24" rx="12" fill="${errBg}" stroke="${err}"/>`;
+          s += `<text x="470" y="144" text-anchor="middle" fill="${err}" font-size="11.2" font-weight="700" font-family="JetBrains Mono, monospace">✕ Corte en «Pruebas» · no se publica artefacto</text>`;
+        }
+        svg.innerHTML = s;
+      }
+
+      function renderArt() {
+        const verde = estado === "est-ci-verde";
+        document.getElementById("tbody-art").innerHTML = verde
+          ? `<tr><th scope="row" class="mono">gomod-v1-386</th><td>Caché</td><td class="mono">1,9 MB</td><td class="mono">acierto (reutilizada)</td><td><span class="pill pill-ok">Activa</span></td></tr>
+             <tr><th scope="row" class="mono">dist/tienda-v2.tar.gz</th><td>Artefacto</td><td class="mono">1,2 MB</td><td class="mono">9f4c...b20e</td><td><span class="pill pill-ok">Verificado</span></td></tr>`
+          : `<tr><th scope="row" class="mono">gomod-v1-386</th><td>Caché</td><td class="mono">1,9 MB</td><td class="mono">acierto (reutilizada)</td><td><span class="pill pill-ok">Activa</span></td></tr>
+             <tr><th scope="row" class="mono">dist/tienda-v2.tar.gz</th><td>Artefacto</td><td class="mono">—</td><td class="mono">sin generar</td><td><span class="pill pill-err">Omitido</span></td></tr>`;
+      }
+
+      function renderTerm() {
+        const out = document.getElementById("term-out");
+        const banner = document.getElementById("res-banner");
+        const pipePill = document.getElementById("pipe-pill");
+        const status = document.getElementById("status-live");
+        const verde = estado === "est-ci-verde";
+
+        if (verde) {
+          out.innerHTML = `<span class="ts">Alpine Linux 3.21 (i386) · ci-vm propuesta (no probada aún) · Git 2.47.3</span>
+<span class="tp">alumno@nube:~$</span> nexus-ci run .nexus-ci.yml
+[1/4 preparar]   caché gomod-v1-386 restaurada (0,4 s)
+[2/4 pruebas]    PASS TestEnvioGratisSocio · PASS TestEnvioNormal (0,3 s)
+[3/4 compilar]   GOARCH=386 dist/tienda creado (1,8 s)
+[4/4 empaquetar] dist/tienda-v2.tar.gz · sha256: 9f4c82a1...b20e
+<span class="tok">✓ Flujo completado · código de salida 0 · 4/4 etapas</span>
+<span class="tp">alumno@nube:~$</span> echo $?
+<span class="tok">0</span>`;
+          banner.className = "res-banner ok";
+          document.getElementById("res-tit").textContent = "✓ Reto aprobado · Pipeline verde (exit 0)";
+          document.getElementById("res-desc").textContent = "Todas las pruebas pasaron y se generó dist/tienda-v2.tar.gz con suma SHA-256 verificada.";
+          document.getElementById("res-pill").className = "pill pill-ok";
+          document.getElementById("res-pill").textContent = "exit 0";
+          pipePill.className = "pill pill-ok";
+          pipePill.textContent = "✓ 4 / 4 etapas en verde";
+          status.className = "status-live ok";
+          status.textContent = "Reto aprobado · +25 XP guardados";
+        } else {
+          const onlyPruebas = etapaFiltro === "pruebas";
+          out.innerHTML = onlyPruebas
+            ? `<span class="tp">alumno@nube:~$</span> nexus-ci log --etapa pruebas
+<span class="terr">--- FAIL: TestEnvioGratisSocio (0.01s)</span>
+    envio_test.go:19: esperado 0, obtenido 12000
+<span class="terr">FAIL · exit status 1</span>
+<span class="tp">alumno@nube:~$</span>`
+            : `<span class="ts">Alpine Linux 3.21 (i386) · ci-vm propuesta (no probada aún) · Git 2.47.3</span>
+<span class="tp">alumno@nube:~$</span> nexus-ci run .nexus-ci.yml
+[1/4 preparar]   caché gomod-v1-386 restaurada (0,4 s)
+[2/4 pruebas]    <span class="terr">FAIL TestEnvioGratisSocio: esperado 0, obtenido 12000</span>
+<span class="terr">✕ Etapa 2 terminó con código 1 · se omiten compilar y empaquetar</span>
+<span class="tp">alumno@nube:~$</span> echo $?
+<span class="terr">1</span>`;
+          banner.className = "res-banner err";
+          document.getElementById("res-tit").textContent = "✕ Etapa 2 «Pruebas» falló con código de salida 1";
+          document.getElementById("res-desc").textContent = "Las etapas 3 «Compilar» y 4 «Empaquetar» fueron omitidas para impedir publicar un artefacto roto.";
+          document.getElementById("res-pill").className = "pill pill-err";
+          document.getElementById("res-pill").textContent = "exit 1";
+          pipePill.className = "pill pill-err";
+          pipePill.textContent = "✕ Detenido en etapa 2 (exit 1)";
+          status.className = "status-live err";
+          status.textContent = "Pipeline detenido: corrige envio.go y vuelve a comprobar";
+        }
+      }
+
+      function applyState(est) {
+        estado = est;
+        document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.setAttribute("aria-pressed", b.dataset.est === est ? "true" : "false"));
+        const active = est === "est-ci-rojo" || est === "est-ci-verde";
+        document.getElementById("vista-vm-activa").hidden = !active;
+        document.getElementById("vista-carga-vm").hidden = est !== "est-carga-vm";
+        document.getElementById("vista-error-vm").hidden = est !== "est-error-vm";
+
+        if (est === "est-carga-vm") {
+          document.getElementById("pipe-pill").className = "pill pill-warn";
+          document.getElementById("pipe-pill").textContent = "⏳ Preparando ci-vm…";
+          document.getElementById("status-live").className = "status-live";
+          document.getElementById("status-live").textContent = "Descarga prevista imagen-1.0.0/estado.zst (72 %)";
+        } else if (est === "est-error-vm") {
+          document.getElementById("pipe-pill").className = "pill pill-err";
+          document.getElementById("pipe-pill").textContent = "✕ VM detenida";
+          document.getElementById("status-live").className = "status-live err";
+          document.getElementById("status-live").textContent = "Error al cargar la imagen de Nube";
+        } else {
+          renderTerm();
+        }
+        renderArt();
+        drawPipe();
+      }
+
+      const tabs = [...document.querySelectorAll('.tablist [role="tab"]')];
+      const panels = [document.getElementById("panel-term"), document.getElementById("panel-yaml"), document.getElementById("panel-art")];
+      function selTab(tab) {
+        tabs.forEach((t, i) => {
+          const on = t === tab;
+          t.setAttribute("aria-selected", on ? "true" : "false");
+          t.toggleAttribute("focusgroupstart", on);
+          panels[i].hidden = !on;
+          panels[i].tabIndex = on ? 0 : -1;
+        });
+      }
+      tabs.forEach((t, i) => {
+        t.addEventListener("click", () => selTab(t));
+        t.addEventListener("keydown", e => {
+          let next = null;
+          if (e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+          else if (e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+          if (next) { e.preventDefault(); selTab(next); next.focus(); }
+        });
+      });
+
+      document.querySelectorAll(".etapa-btn").forEach(b => b.addEventListener("click", () => {
+        etapaFiltro = b.dataset.et;
+        document.querySelectorAll(".etapa-btn").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+        if (estado === "est-ci-rojo" || estado === "est-ci-verde") renderTerm();
+        drawPipe();
+      }));
+      document.querySelectorAll(".chip-cmd").forEach(b => b.addEventListener("click", () => {
+        document.getElementById("term-in").value = b.dataset.cmd;
+        document.getElementById("term-in").focus();
+      }));
+      document.getElementById("term-form").addEventListener("submit", e => {
+        e.preventDefault();
+        const v = document.getElementById("term-in").value.toLowerCase();
+        if (v.includes("verify")) applyState("est-ci-verde");
+        else if (v.includes("log")) { etapaFiltro = "pruebas"; renderTerm(); drawPipe(); }
+      });
+      document.getElementById("btn-comprobar").addEventListener("click", () => applyState("est-ci-verde"));
+      document.getElementById("btn-restaurar").addEventListener("click", () => applyState("est-ci-rojo"));
+      document.getElementById("btn-reintentar").addEventListener("click", () => applyState("est-carga-vm"));
+      document.getElementById("btn-ver-sin-vm").addEventListener("click", () => { applyState("est-ci-rojo"); selTab(document.getElementById("tab-yaml")); });
+      document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.addEventListener("click", () => applyState(b.dataset.est)));
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const lbl = theme === "claro" ? "Tema oscuro" : "Tema claro";
+        document.getElementById("btn-tema").textContent = lbl;
+        document.getElementById("btn-tema-cab").textContent = lbl;
+        drawPipe();
+      }
+      const toggleTheme = () => setTheme(document.documentElement.getAttribute("data-theme") === "claro" ? "oscuro" : "claro");
+      document.getElementById("btn-tema").addEventListener("click", toggleTheme);
+      document.getElementById("btn-tema-cab").addEventListener("click", toggleTheme);
+
+      applyState("est-ci-rojo");
+    })();
+  </script>
+</body>
+</html>

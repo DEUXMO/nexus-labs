@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Etapa 39 · 39_2 Aula Nube · Blue/Green, IaC Drift y 5 errores (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fda4af;
+      --error-fondo: #2d1218;
+      --error-borde: #fb7185;
+      --ruta-nube: #22d3ee;
+      --tinta-nube: #042028;
+      --nube-suave: rgb(34 211 238 / 0.13);
+      --nube-borde: rgb(34 211 238 / 0.46);
+      --term-fondo: #090f1b;
+      --term-cab: #10192b;
+      --term-borde: #24324a;
+      --term-texto: #e6edf6;
+      --term-sec: #b4c3d6;
+      --term-prompt: #22d3ee;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      --term-warn: #fde68a;
+      --fuente: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #9f1239;
+      --error-fondo: #fff1f2;
+      --error-borde: #be123c;
+      --ruta-nube: #155e75;
+      --tinta-nube: #ffffff;
+      --nube-suave: rgb(21 94 117 / 0.09);
+      --nube-borde: rgb(21 94 117 / 0.38);
+      --term-fondo: #0c1424;
+      --term-cab: #162135;
+      --term-borde: #2c3d59;
+      --term-texto: #eef3fa;
+      --term-sec: #c3d3e6;
+      --term-prompt: #67e8f9;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      --term-warn: #fde68a;
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--fondo); color: var(--texto);
+      font-family: var(--fuente); font-variant-numeric: tabular-nums; font-size: 14px; line-height: 1.48;
+      display: flex; flex-direction: column;
+    }
+    code, pre, .mono { font-family: var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    :focus-visible { outline: 3px solid var(--ruta-nube); outline-offset: 2px; }
+
+    .maqueta-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 20px; background: var(--fondo-codigo); border-bottom: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .modo-grupo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 30px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] { border-color: var(--ruta-nube); background: var(--nube-suave); color: var(--ruta-nube); }
+
+    .cab { background: var(--superficie); border-bottom: 1px solid var(--linea); padding: 0 20px; }
+    .cab-in {
+      max-width: 1400px; margin: 0 auto; min-height: 56px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 12px; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; white-space: nowrap; }
+    .isotipo { width: 24px; height: 24px; flex: none; color: var(--texto); }
+    .sep-v { width: 1px; height: 20px; background: var(--linea); }
+    .ruta-chip {
+      display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border-radius: 999px;
+      background: var(--nube-suave); border: 1px solid var(--nube-borde); color: var(--ruta-nube);
+      font-size: 12px; font-weight: 800; white-space: nowrap;
+    }
+    .ruta-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ruta-nube); }
+    .nivel-lbl { font-size: 12.5px; font-weight: 700; color: var(--secundario); }
+    .btn-sec {
+      min-height: 34px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-pri {
+      min-height: 36px; padding: 0 14px; border-radius: 9px;
+      border: 1px solid var(--ruta-nube); background: var(--ruta-nube);
+      color: var(--tinta-nube); font-size: 12.5px; font-weight: 800; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-danger {
+      min-height: 36px; padding: 0 14px; border-radius: 9px;
+      border: 1px solid var(--error-borde); background: var(--error-fondo);
+      color: var(--error); font-size: 12.5px; font-weight: 800; white-space: nowrap;
+    }
+
+    .contenedor {
+      flex: 1; max-width: 1400px; width: 100%; margin: 0 auto;
+      padding: 18px 20px 30px; display: flex; flex-direction: column; gap: 16px;
+    }
+    .panel { background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px; overflow: hidden; }
+    .panel-head {
+      padding: 12px 18px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .panel-head h1, .panel-head h2 { margin: 0; font-size: 17px; letter-spacing: -0.015em; }
+    .panel-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+
+    .pill {
+      display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 800; white-space: nowrap;
+      border: 1px solid var(--linea); background: var(--superficie); color: var(--texto);
+    }
+    .pill-nube { background: var(--nube-suave); border-color: var(--nube-borde); color: var(--ruta-nube); }
+    .pill-ok { background: var(--exito-fondo); border-color: var(--exito); color: var(--exito-texto); }
+    .pill-warn { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+    .pill-err { background: var(--error-fondo); border-color: var(--error-borde); color: var(--error); }
+
+    .split-2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr); gap: 16px; align-items: start; }
+    .ctrl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .split-btn {
+      min-height: 34px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo-codigo);
+      color: var(--texto); font-size: 12px; font-weight: 700; font-family: var(--mono);
+    }
+    .split-btn[aria-pressed="true"] { border-color: var(--ruta-nube); background: var(--nube-suave); color: var(--ruta-nube); }
+
+    .kpis-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .kpi-mini {
+      padding: 12px 14px; border-radius: 11px; background: var(--fondo-codigo); border: 1px solid var(--linea);
+    }
+    .kpi-mini span { display: block; font-size: 11.5px; color: var(--secundario); font-weight: 700; }
+    .kpi-mini strong { display: block; margin-top: 2px; font-family: var(--mono); font-size: 19px; color: var(--texto); }
+    .kpi-mini strong.ok { color: var(--exito-texto); }
+    .kpi-mini strong.warn { color: var(--aviso-texto); }
+
+    .table-wrapper { overflow-x: auto; border: 1px solid var(--linea); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    caption { text-align: left; padding: 9px 12px; font-size: 12px; font-weight: 700; color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); }
+    th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--linea); }
+    thead th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secundario); background: var(--fondo); }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+
+    .diff-box {
+      padding: 12px 14px; border-radius: 10px; background: var(--term-fondo); border: 1px solid var(--term-borde);
+      color: var(--term-texto); font-family: var(--mono); font-size: 12px; line-height: 1.55; margin: 0; overflow-x: auto;
+    }
+    .d-add { color: var(--term-ok); font-weight: 700; }
+    .d-del { color: var(--term-err); font-weight: 700; }
+    .d-hdr { color: var(--term-prompt); font-weight: 700; }
+
+    .err-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .err-card {
+      padding: 15px 17px; border-radius: 12px; background: var(--fondo-codigo);
+      border: 1px solid var(--linea); border-left: 4px solid var(--error-borde);
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .err-card.full { grid-column: span 2; }
+    .err-card h3 { margin: 0; font-size: 14.5px; color: var(--texto); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .err-card p { margin: 0; font-size: 12.5px; color: var(--secundario); }
+    .err-cmd {
+      padding: 8px 10px; border-radius: 8px; background: var(--term-fondo); border: 1px solid var(--term-borde);
+      font-family: var(--mono); font-size: 11.5px; color: var(--term-texto);
+    }
+    .tp { color: var(--term-prompt); font-weight: 700; }
+    .terr { color: var(--term-err); font-weight: 700; }
+    .twarn { color: var(--term-warn); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estados de la maqueta">
+    <span><strong>Etapa 39 · 39_2 Aula Nube · Blue/Green, IaC Drift y 5 errores (PC 1440 px)</strong> · Ruta 11</span>
+    <div class="modo-grupo">
+      <button type="button" class="modo-btn" data-est="est-blue-green" aria-pressed="true">1 · Blue/Green y Canary</button>
+      <button type="button" class="modo-btn" data-est="est-iac-drift" aria-pressed="false">2 · Deriva IaC (drift)</button>
+      <button type="button" class="modo-btn" data-est="est-errores-nube" aria-pressed="false">3 · 5 estados de error</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cab-in">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="isotipo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <path d="M28 74V26L72 74V26" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8.5" fill="var(--superficie)" stroke="currentColor" stroke-width="5.5"/>
+            <circle cx="72" cy="26" r="10.5" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="ruta-chip"><span class="ruta-dot" aria-hidden="true"></span><span>11 · Nube y CI/CD</span></span>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="nivel-lbl" id="hdr-sub">NUBE-8 · Despliegue Blue/Green y Canary</span>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-sec" id="btn-tema-cab">Tema claro</button>
+        <a class="btn-sec" href="#ruta-nube">Volver a la ruta</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <!-- ESTADO 1: BLUE/GREEN Y CANARY -->
+    <section id="vista-bg">
+      <div class="split-2">
+        <section class="panel" aria-labelledby="bg-tit">
+          <div class="panel-head">
+            <h1 id="bg-tit">Proxy local (:8080) · Reparto Blue/Green y Canary</h1>
+            <span class="pill pill-nube" id="bg-pill">Canary 90 % Azul / 10 % Verde</span>
+          </div>
+          <div class="panel-body">
+            <svg id="deploy-svg" viewBox="0 0 760 225" style="width:100%;height:auto;display:block;" role="img" aria-label="Diagrama de tráfico desde el proxy 8080 hacia Azul 8081 y Verde 8082"></svg>
+            <div class="ctrl-row" role="group" aria-label="Reparto de tráfico">
+              <button type="button" class="split-btn" data-split="100-0" aria-pressed="false">100 / 0 Azul</button>
+              <button type="button" class="split-btn" data-split="90-10" aria-pressed="true">90 / 10 Canary</button>
+              <button type="button" class="split-btn" data-split="0-100" aria-pressed="false">0 / 100 Verde</button>
+              <button type="button" class="btn-danger" id="btn-rollback">Volver atrás a Azul</button>
+            </div>
+            <div class="kpis-3">
+              <div class="kpi-mini"><span>SLO disponibilidad</span><strong class="ok" id="kpi-slo">99,94 %</strong></div>
+              <div class="kpi-mini"><span>Latencia p95</span><strong id="kpi-p95">118 ms</strong></div>
+              <div class="kpi-mini"><span>Tasa de errores 5xx</span><strong class="ok" id="kpi-5xx">0,06 %</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="sondeos-tit">
+          <div class="panel-head">
+            <h2 id="sondeos-tit">Sondeos /healthz y /readyz</h2>
+            <span class="pill pill-ok">Ambos vivos</span>
+          </div>
+          <div class="panel-body">
+            <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-sondeos">
+              <table>
+                <caption id="cap-sondeos">Verificación local antes de mover tráfico</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Instancia</th>
+                    <th scope="col">Puerto</th>
+                    <th scope="col">/healthz</th>
+                    <th scope="col">/readyz</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row" class="mono">azul v1.4</th><td class="mono">:8081</td><td><span class="pill pill-ok">200 OK</span></td><td><span class="pill pill-ok">200 OK</span></td></tr>
+                  <tr><th scope="row" class="mono">verde v1.5</th><td class="mono">:8082</td><td><span class="pill pill-ok">200 OK</span></td><td><span class="pill pill-ok">200 OK</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <pre class="diff-box"><span class="tp">alumno@nube:~$</span> sudo nexus-proxy weight --azul=90 --verde=10
+<span class="d-add">✓ proxy :8080 actualizado sin cortar conexiones activas</span>
+<span class="tp">alumno@nube:~$</span> curl -s localhost:8082/readyz
+{"estado":"listo","version":"v1.5"}</pre>
+            <p style="margin:0;font-size:12.5px;color:var(--secundario);">Reutiliza los puertos locales de Redes (<code>:8080</code>, <code>:8081</code>, <code>:8082</code>) dentro de <code>ci-vm</code>. Sin clúster Kubernetes ni balanceadores externos.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ESTADO 2: DERIVA IAC (DRIFT) -->
+    <section id="vista-iac" hidden>
+      <section class="panel" aria-labelledby="iac-tit">
+        <div class="panel-head">
+          <h1 id="iac-tit">NUBE-6 · Deriva (drift) entre infra.yml y estado.json</h1>
+          <span class="pill pill-warn" id="iac-pill">1 diferencia detectada</span>
+        </div>
+        <div class="panel-body">
+          <div class="split-2">
+            <pre class="diff-box" id="iac-diff"><span class="d-hdr">--- infra.yml (declarado)</span>
+<span class="d-hdr">+++ realidad en ci-vm (detectado)</span>
+  servicio: tienda-api
+  puerto_proxy: 8080
+<span class="d-del">- replicas_min: 2</span>
+<span class="d-add">+ replicas_min: 1   # cambio manual sin registrar en estado.json</span>
+  limite_memoria_mb: 24</pre>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-iac">
+                <table>
+                  <caption id="cap-iac">Comparativa de plan declarativo</caption>
+                  <thead>
+                    <tr><th scope="col">Recurso</th><th scope="col">estado.json</th><th scope="col">Plan</th></tr>
+                  </thead>
+                  <tbody id="iac-tbody">
+                    <tr><th scope="row" class="mono">tienda-api</th><td class="mono">replicas=1</td><td><span class="pill pill-warn">Reconciliar → 2</span></td></tr>
+                    <tr><th scope="row" class="mono">proxy-8080</th><td class="mono">sin cambios</td><td><span class="pill pill-ok">En orden</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="ctrl-row">
+                <button type="button" class="btn-pri" id="btn-iac-apply">Ejecutar nexus-iac apply</button>
+                <button type="button" class="btn-sec" id="btn-iac-reset">Simular deriva</button>
+              </div>
+              <p style="margin:0;font-size:12.5px;color:var(--secundario);">Todo el estado declarativo se guarda en <code>estado.json</code> local. Permite practicar <code>plan</code>, <code>apply</code> y reconciliación idempotente sin proveedores pagos.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ESTADO 3: 5 ESTADOS DE ERROR -->
+    <section id="vista-errores" hidden>
+      <section class="panel" aria-labelledby="err-tit">
+        <div class="panel-head">
+          <h1 id="err-tit">Catálogo de 5 estados de error (sin salir de alumno@nube:~$)</h1>
+          <span class="pill pill-nube">Mensajes claros y accionables</span>
+        </div>
+        <div class="panel-body">
+          <div class="err-grid">
+            <article class="err-card">
+              <h3><span>1 · Secreto expuesto en registro</span><span class="pill pill-err">NUBE-4</span></h3>
+              <p>Se bloquea la etapa y se enmascara el valor antes de guardarlo en pantalla o historial.</p>
+              <div class="err-cmd"><span class="tp">alumno@nube:~$</span> nexus-ci run<br><span class="terr">✕ Token detectado: CLAVE_API=*** (enmascarado en log)</span></div>
+            </article>
+            <article class="err-card">
+              <h3><span>2 · Sondeo /readyz devuelve 503</span><span class="pill pill-err">NUBE-7</span></h3>
+              <p>El proxy protege a los usuarios: conserva el 100 % del tráfico en Azul (<code>:8081</code>).</p>
+              <div class="err-cmd"><span class="tp">alumno@nube:~$</span> curl -i localhost:8082/readyz<br><span class="terr">HTTP/1.1 503 · tráfico mantenido en :8081</span></div>
+            </article>
+            <article class="err-card">
+              <h3><span>3 · Deriva IaC sin aprobar</span><span class="pill pill-warn">NUBE-6</span></h3>
+              <p>El archivo <code>estado.json</code> no coincide con el cambio manual en disco.</p>
+              <div class="err-cmd"><span class="tp">alumno@nube:~$</span> nexus-iac plan<br><span class="twarn">! drift: replicas_min 1 ≠ 2 · ejecuta apply o revierte</span></div>
+            </article>
+            <article class="err-card">
+              <h3><span>4 · Presupuesto SLO agotado</span><span class="pill pill-err">NUBE-9</span></h3>
+              <p>La tasa de errores <code>5xx</code> supera el límite de <code>0,1 %</code> en la ventana simulada.</p>
+              <div class="err-cmd"><span class="tp">alumno@nube:~$</span> nexus-slo status<br><span class="terr">✕ 5xx = 0,42 % · presupuesto SLO 99,9 % agotado</span></div>
+            </article>
+            <article class="err-card full">
+              <h3><span>5 · Falta sudo o corte por tiempo (30 s)</span><span class="pill pill-warn">ttyS0</span></h3>
+              <p>Recarga de proxy y cambio de puertos requieren <code>sudo</code> manteniendo siempre el indicador <code>alumno@nube:~$</code>.</p>
+              <div class="err-cmd"><span class="tp">alumno@nube:~$</span> nexus-proxy reload<br><span class="terr">✕ Permiso denegado. Usa: sudo nexus-proxy reload</span></div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      let split = "90-10";
+      let iacApplied = false;
+      function cv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+      function drawDeploy() {
+        const svg = document.getElementById("deploy-svg");
+        const sup = cv("--superficie-elevada"), lin = cv("--linea"), txt = cv("--texto"), sec = cv("--secundario");
+        const nube = cv("--ruta-nube"), ok = cv("--exito-texto"), warn = cv("--aviso-texto");
+        const [a, v] = split.split("-").map(Number);
+
+        const colA = a > 0 ? nube : lin;
+        const colV = v > 0 ? ok : lin;
+        svg.innerHTML = `
+          <rect x="28" y="72" width="186" height="80" rx="12" fill="${sup}" stroke="${nube}" stroke-width="2.2"/>
+          <text x="121" y="102" text-anchor="middle" fill="${txt}" font-size="13.5" font-weight="800" font-family="JetBrains Mono, monospace">proxy :8080</text>
+          <text x="121" y="124" text-anchor="middle" fill="${nube}" font-size="11" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">Punto único de entrada</text>
+          <text x="121" y="142" text-anchor="middle" fill="${sec}" font-size="10.2" font-family="JetBrains Mono, monospace">SLO 99,9 %</text>
+
+          <line x1="214" y1="98" x2="430" y2="58" stroke="${colA}" stroke-width="${a > 0 ? 3.2 : 1.5}" stroke-dasharray="${a === 0 ? "5 4" : "none"}"/>
+          <line x1="214" y1="126" x2="430" y2="166" stroke="${colV}" stroke-width="${v > 0 ? 3.2 : 1.5}" stroke-dasharray="${v === 0 ? "5 4" : "none"}"/>
+
+          <rect x="282" y="54" width="90" height="24" rx="12" fill="${sup}" stroke="${colA}"/>
+          <text x="327" y="70" text-anchor="middle" fill="${a > 0 ? nube : sec}" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">${a} % tráfico</text>
+
+          <rect x="282" y="146" width="90" height="24" rx="12" fill="${sup}" stroke="${colV}"/>
+          <text x="327" y="162" text-anchor="middle" fill="${v > 0 ? ok : sec}" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">${v} % tráfico</text>
+
+          <rect x="430" y="18" width="298" height="78" rx="12" fill="${sup}" stroke="${colA}" stroke-width="${a > 0 ? 2.2 : 1.4}"/>
+          <text x="579" y="45" text-anchor="middle" fill="${txt}" font-size="13.5" font-weight="800" font-family="JetBrains Mono, monospace">Azul · v1.4 (:8081)</text>
+          <text x="579" y="65" text-anchor="middle" fill="${a > 0 ? nube : sec}" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">/healthz 200 · /readyz 200</text>
+          <text x="579" y="83" text-anchor="middle" fill="${sec}" font-size="10.8" font-family="Plus Jakarta Sans, sans-serif">${a === 100 ? "Versión activa principal" : a > 0 ? "Estable (respaldo listo)" : "En espera para rollback"}</text>
+
+          <rect x="430" y="128" width="298" height="78" rx="12" fill="${sup}" stroke="${colV}" stroke-width="${v > 0 ? 2.2 : 1.4}"/>
+          <text x="579" y="155" text-anchor="middle" fill="${txt}" font-size="13.5" font-weight="800" font-family="JetBrains Mono, monospace">Verde · v1.5 (:8082)</text>
+          <text x="579" y="175" text-anchor="middle" fill="${v > 0 ? ok : warn}" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">/healthz 200 · /readyz 200</text>
+          <text x="579" y="193" text-anchor="middle" fill="${sec}" font-size="10.8" font-family="Plus Jakarta Sans, sans-serif">${v === 100 ? "Promovida al 100 %" : v > 0 ? "Canary en observación" : "Lista para probar"}</text>
+        `;
+
+        const pill = document.getElementById("bg-pill");
+        if (split === "100-0") { pill.textContent = "100 % Azul (rollback activo)"; pill.className = "pill pill-ok"; }
+        else if (split === "0-100") { pill.textContent = "100 % Verde promovida"; pill.className = "pill pill-ok"; }
+        else { pill.textContent = "Canary 90 % Azul / 10 % Verde"; pill.className = "pill pill-nube"; }
+        document.getElementById("kpi-p95").textContent = split === "0-100" ? "104 ms" : split === "100-0" ? "126 ms" : "118 ms";
+        document.getElementById("kpi-5xx").textContent = split === "0-100" ? "0,02 %" : split === "100-0" ? "0,08 %" : "0,06 %";
+      }
+
+      function renderIac() {
+        const pill = document.getElementById("iac-pill");
+        const diff = document.getElementById("iac-diff");
+        const tbody = document.getElementById("iac-tbody");
+        if (iacApplied) {
+          pill.className = "pill pill-ok"; pill.textContent = "Reconciliado (sin deriva)";
+          diff.innerHTML = `<span class="d-hdr">--- infra.yml (declarado)</span>\n<span class="d-hdr">+++ realidad en ci-vm (verificado)</span>\n  servicio: tienda-api\n  puerto_proxy: 8080\n<span class="d-add">  replicas_min: 2   # coincide con estado.json</span>\n  limite_memoria_mb: 24`;
+          tbody.innerHTML = `<tr><th scope="row" class="mono">tienda-api</th><td class="mono">replicas=2</td><td><span class="pill pill-ok">En orden</span></td></tr><tr><th scope="row" class="mono">proxy-8080</th><td class="mono">sin cambios</td><td><span class="pill pill-ok">En orden</span></td></tr>`;
+        } else {
+          pill.className = "pill pill-warn"; pill.textContent = "1 diferencia detectada";
+          diff.innerHTML = `<span class="d-hdr">--- infra.yml (declarado)</span>\n<span class="d-hdr">+++ realidad en ci-vm (detectado)</span>\n  servicio: tienda-api\n  puerto_proxy: 8080\n<span class="d-del">- replicas_min: 2</span>\n<span class="d-add">+ replicas_min: 1   # cambio manual sin registrar en estado.json</span>\n  limite_memoria_mb: 24`;
+          tbody.innerHTML = `<tr><th scope="row" class="mono">tienda-api</th><td class="mono">replicas=1</td><td><span class="pill pill-warn">Reconciliar → 2</span></td></tr><tr><th scope="row" class="mono">proxy-8080</th><td class="mono">sin cambios</td><td><span class="pill pill-ok">En orden</span></td></tr>`;
+        }
+      }
+
+      document.querySelectorAll(".split-btn").forEach(b => b.addEventListener("click", () => {
+        split = b.dataset.split;
+        document.querySelectorAll(".split-btn").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+        drawDeploy();
+      }));
+      document.getElementById("btn-rollback").addEventListener("click", () => {
+        split = "100-0";
+        document.querySelectorAll(".split-btn").forEach(x => x.setAttribute("aria-pressed", x.dataset.split === "100-0" ? "true" : "false"));
+        drawDeploy();
+      });
+      document.getElementById("btn-iac-apply").addEventListener("click", () => { iacApplied = true; renderIac(); });
+      document.getElementById("btn-iac-reset").addEventListener("click", () => { iacApplied = false; renderIac(); });
+
+      function applyState(est) {
+        document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.setAttribute("aria-pressed", b.dataset.est === est ? "true" : "false"));
+        document.getElementById("vista-bg").hidden = est !== "est-blue-green";
+        document.getElementById("vista-iac").hidden = est !== "est-iac-drift";
+        document.getElementById("vista-errores").hidden = est !== "est-errores-nube";
+        document.getElementById("hdr-sub").textContent = est === "est-iac-drift" ? "NUBE-6 · Deriva y reconciliación IaC" : est === "est-errores-nube" ? "Nube y CI/CD · 5 estados de error" : "NUBE-8 · Despliegue Blue/Green y Canary";
+        drawDeploy();
+      }
+      document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.addEventListener("click", () => applyState(b.dataset.est)));
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const lbl = theme === "claro" ? "Tema oscuro" : "Tema claro";
+        document.getElementById("btn-tema").textContent = lbl;
+        document.getElementById("btn-tema-cab").textContent = lbl;
+        drawDeploy();
+      }
+      const toggleTheme = () => setTheme(document.documentElement.getAttribute("data-theme") === "claro" ? "oscuro" : "claro");
+      document.getElementById("btn-tema").addEventListener("click", toggleTheme);
+      document.getElementById("btn-tema-cab").addEventListener("click", toggleTheme);
+
+      applyState("est-blue-green");
+    })();
+  </script>
+</body>
+</html>

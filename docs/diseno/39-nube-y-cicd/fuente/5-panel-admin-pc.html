@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Etapa 39 · 39_5 Panel administrador /admin (11 rutas, PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --senal-suave: rgb(56 189 248 / 0.14);
+      --senal-borde: rgb(56 189 248 / 0.44);
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --ruta-programacion: #38bdf8;
+      --ruta-web: #c084fc;
+      --ruta-seo: #facc15;
+      --ruta-datos: #2dd4bf;
+      --ruta-git: #fb923c;
+      --ruta-linux: #a3e635;
+      --ruta-docker: #818cf8;
+      --ruta-seguridad: #fb7185;
+      --ruta-qa: #34d399;
+      --ruta-redes: #e879f9;
+      --ruta-nube: #22d3ee;
+      --tinta-nube: #042028;
+      --nube-suave: rgb(34 211 238 / 0.13);
+      --nube-borde: rgb(34 211 238 / 0.46);
+      --fuente: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --senal-suave: rgb(3 105 161 / 0.1);
+      --senal-borde: rgb(3 105 161 / 0.35);
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --ruta-programacion: #0369a1;
+      --ruta-web: #7e22ce;
+      --ruta-seo: #854d0e;
+      --ruta-datos: #0f766e;
+      --ruta-git: #c2410c;
+      --ruta-linux: #4d7c0f;
+      --ruta-docker: #4338ca;
+      --ruta-seguridad: #be123c;
+      --ruta-qa: #065f46;
+      --ruta-redes: #a21caf;
+      --ruta-nube: #155e75;
+      --tinta-nube: #ffffff;
+      --nube-suave: rgb(21 94 117 / 0.09);
+      --nube-borde: rgb(21 94 117 / 0.38);
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; background: var(--fondo); color: var(--texto);
+      font-family: var(--fuente); font-variant-numeric: tabular-nums;
+      line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column;
+    }
+    code, .mono { font-family: var(--mono); font-variant-ligatures: none; }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 20px; background: var(--fondo-codigo); border-bottom: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .modo-grupo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 30px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: transparent;
+      color: var(--texto); font-size: 12px; font-weight: 600;
+    }
+    .modo-btn[aria-pressed="true"] { border-color: var(--ruta-nube); background: var(--nube-suave); color: var(--ruta-nube); }
+
+    .cabecera { background: var(--superficie); border-bottom: 1px solid var(--linea); }
+    .cabecera-fila {
+      max-width: 1280px; width: 100%; margin: 0 auto;
+      padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cabecera-izq { display: flex; align-items: center; gap: 20px; }
+    .cabecera-marca { display: flex; align-items: center; gap: 10px; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; white-space: nowrap; }
+    .isotipo { width: 24px; height: 24px; flex: none; color: var(--texto); }
+    .cabecera-rol-admin {
+      padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); white-space: nowrap;
+    }
+    .cabecera-nav { display: flex; align-items: center; gap: 6px; }
+    .cabecera-nav a { padding: 6px 12px; border-radius: 999px; text-decoration: none; font-size: 13.5px; font-weight: 600; color: var(--secundario); }
+    .cabecera-acciones { display: flex; align-items: center; gap: 10px; }
+    .boton-tema {
+      min-height: 36px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: transparent;
+      color: var(--texto); font-size: 12.5px; font-weight: 600; white-space: nowrap;
+    }
+    .cabecera-admin {
+      min-height: 36px; padding: 0 13px; border-radius: 999px;
+      border: 2px solid var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto);
+      font-size: 12.5px; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .cabecera-nombre { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .cabecera-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 800;
+    }
+
+    .admin-pagina {
+      flex: 1; max-width: 1280px; width: 100%; margin: 0 auto;
+      padding: 24px 24px 44px; display: flex; flex-direction: column; gap: 20px;
+    }
+    .admin-cabeza { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+    .admin-etiqueta {
+      margin: 0 0 3px; font-size: 12px; font-weight: 800; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--aviso-texto);
+    }
+    .admin-cabeza h1 { margin: 0; font-size: 30px; letter-spacing: -0.02em; line-height: 1.15; }
+    .admin-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .admin-nav a {
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      color: var(--secundario); text-decoration: none; border: 1px solid transparent;
+    }
+    .admin-nav a[aria-current="page"] {
+      border-color: var(--senal-borde); background: var(--senal-suave); color: var(--senal); font-weight: 700;
+    }
+    .boton-sec {
+      min-height: 36px; padding: 0 13px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 12.5px; font-weight: 700; text-decoration: none;
+      display: inline-flex; align-items: center;
+    }
+
+    .admin-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .admin-kpi {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px;
+      padding: 15px 18px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .admin-kpi-etq { margin: 0; font-size: 12px; font-weight: 700; color: var(--secundario); }
+    .admin-kpi-val { margin: 0; font-family: var(--mono); font-size: 24px; font-weight: 800; color: var(--texto); }
+    .admin-kpi-val.admin-ok { color: var(--exito-texto); }
+    .admin-kpi-val.admin-pendiente { color: var(--aviso-texto); }
+    .admin-kpi-desc { margin: 0; font-size: 12px; color: var(--secundario); }
+
+    .admin-rejilla { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.92fr); gap: 20px; align-items: start; }
+    .admin-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .admin-bloque {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px;
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .admin-bloque-cab h2 { margin: 0 0 3px; font-size: 18px; }
+    .admin-bloque-cab p { margin: 0; font-size: 13px; color: var(--secundario); }
+
+    .admin-rutas-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+    .admin-ruta-fila { border: 1px solid var(--linea); border-radius: 12px; background: var(--fondo-codigo); overflow: clip; }
+    .admin-ruta-fila.oculta { border-style: dashed; border-color: var(--borde-control); }
+    .admin-ruta-fila.nube-destacada { border-left: 3px solid var(--ruta-nube); }
+    .admin-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; }
+    .admin-fila-izq { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .ruta-icono {
+      width: 36px; height: 34px; border-radius: 9px; flex: none;
+      border: 1px solid var(--color-ruta); background: var(--superficie);
+      color: var(--color-ruta); display: grid; place-items: center;
+      font-family: var(--mono); font-size: 10.5px; font-weight: 800;
+    }
+    .admin-ruta-info { min-width: 0; }
+    .admin-ruta-titulo { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 14px; font-weight: 700; }
+    .ruta-num { font-family: var(--mono); font-size: 12px; color: var(--secundario); }
+    .admin-ruta-meta { margin: 2px 0 0; font-size: 12px; color: var(--secundario); }
+    .admin-ruta-meta code {
+      padding: 1px 6px; border-radius: 5px; background: var(--superficie-elevada);
+      border: 1px solid var(--linea); font-size: 11.5px; color: var(--texto);
+    }
+    .admin-fila-fin { display: flex; align-items: center; gap: 10px; flex: none; }
+
+    .admin-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; border: 1px solid var(--linea); background: var(--superficie-elevada);
+      color: var(--secundario); white-space: nowrap;
+    }
+    .admin-pill-ok { border-color: var(--exito); background: var(--exito-fondo); color: var(--exito-texto); }
+    .admin-pill-apagado { border-color: var(--borde-control); background: var(--superficie); color: var(--secundario); }
+    .admin-pill-pend { border-color: var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); }
+    .admin-pill-mini { font-size: 11px; padding: 1px 7px; }
+
+    .admin-interruptor {
+      position: relative; width: 46px; height: 26px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada); padding: 0; flex: none;
+    }
+    .admin-interruptor::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--texto); transition: transform 0.16s ease;
+    }
+    .admin-interruptor[aria-checked="true"] { background: var(--exito); border-color: var(--exito); }
+    .admin-interruptor[aria-checked="true"]::after { background: #ffffff; transform: translateX(20px); }
+
+    details.admin-grupo > summary { list-style: none; cursor: pointer; }
+    details.admin-grupo > summary::-webkit-details-marker { display: none; }
+    .desp-lbl { font-size: 12px; font-weight: 700; color: var(--senal); white-space: nowrap; }
+    .admin-sublista {
+      border-top: 1px solid var(--linea); padding: 10px 14px 12px;
+      background: var(--superficie); display: flex; flex-direction: column; gap: 7px;
+    }
+    .admin-sub-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 7px 10px; border-radius: 8px; border: 1px solid var(--linea); background: var(--fondo-codigo); font-size: 12.5px;
+    }
+    .admin-nota {
+      margin: 0; padding: 8px 14px 10px; border-top: 1px dashed var(--linea);
+      font-size: 12px; color: var(--aviso-texto); background: var(--aviso-fondo);
+    }
+
+    .admin-motores { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .admin-motor {
+      border: 1px solid var(--linea); border-radius: 12px; background: var(--fondo-codigo);
+      padding: 12px 13px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .admin-motor.nube-full { grid-column: 1 / -1; border-color: var(--nube-borde); }
+    .admin-motor-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+    .admin-motor h3 { margin: 0; font-size: 13.5px; line-height: 1.25; }
+    .admin-motor dl { margin: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+    .admin-motor.nube-full dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .admin-motor dl > div { display: flex; justify-content: space-between; gap: 6px; }
+    .admin-motor.nube-full dl > div { flex-direction: column; gap: 2px; padding: 7px 9px; border-radius: 8px; background: var(--superficie); border: 1px solid var(--linea); }
+    .admin-motor dt { color: var(--secundario); }
+    .admin-motor dd { margin: 0; font-family: var(--mono); color: var(--texto); text-align: right; }
+    .admin-motor.nube-full dd { text-align: left; font-weight: 700; }
+
+    .admin-salud-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: 13px; }
+    .admin-salud-lista li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--linea); }
+    .admin-salud-lista li:last-child { border-bottom: 0; padding-bottom: 0; }
+    .admin-salud-lista span { color: var(--secundario); }
+    .admin-ok-txt { color: var(--exito-texto); }
+
+    details.admin-flags { border: 1px solid var(--linea); border-radius: 11px; background: var(--fondo-codigo); overflow: clip; }
+    details.admin-flags > summary {
+      list-style: none; padding: 10px 13px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700;
+    }
+    details.admin-flags > summary::-webkit-details-marker { display: none; }
+    .table-wrapper { overflow-x: auto; max-inline-size: 100%; border-top: 1px solid var(--linea); }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+    caption { text-align: left; padding: 7px 12px; font-size: 11.5px; font-weight: 700; color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); }
+    th, td { padding: 7px 12px; text-align: left; border-bottom: 1px solid var(--linea); }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    thead th { color: var(--secundario); background: var(--fondo-codigo); }
+
+    .act-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .act-item { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--linea); background: var(--fondo-codigo); font-size: 12.5px; }
+    .act-item strong { display: block; color: var(--texto); }
+    .act-item span { color: var(--secundario); font-size: 11.5px; }
+
+    .acceso-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 13px; border-radius: 11px; border: 1px solid var(--linea); background: var(--fondo-codigo); text-decoration: none;
+    }
+    .acceso-item strong { display: block; font-size: 13.5px; color: var(--texto); }
+    .acceso-item small { font-size: 12px; color: var(--secundario); }
+
+    .pie { border-top: 1px solid var(--linea); padding: 18px 24px; font-size: 12.5px; color: var(--secundario); }
+    .pie .contenedor { max-width: 1280px; margin: 0 auto; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estados de maqueta">
+    <span><strong>Etapa 39 · 39_5 Panel administrador /admin (11 rutas, PC 1440 px)</strong> · Molde oficial de admin.html</span>
+    <div class="modo-grupo">
+      <button type="button" class="modo-btn" data-est="est-admin-nube-apagada" aria-pressed="true">Nube sin publicar (10 de 11)</button>
+      <button type="button" class="modo-btn" data-est="est-admin-nube-activa" aria-pressed="false">Nube publicada (11 de 11)</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cabecera">
+    <div class="cabecera-fila">
+      <div class="cabecera-izq">
+        <div class="cabecera-marca">
+          <a class="marca" href="#inicio">
+            <svg class="isotipo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+              <path d="M28 74V26L72 74V26" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="28" cy="74" r="8.5" fill="var(--superficie)" stroke="currentColor" stroke-width="5.5"/>
+              <circle cx="72" cy="26" r="10.5" fill="var(--senal)"/>
+            </svg>
+            <span>NEXUS LABS</span>
+          </a>
+          <span class="cabecera-rol-admin">Administrador</span>
+        </div>
+        <nav class="cabecera-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas">Rutas</a>
+          <a href="#guia">Guía rápida</a>
+        </nav>
+      </div>
+      <div class="cabecera-acciones">
+        <button class="boton-tema" type="button" id="btn-tema-cab">Tema claro</button>
+        <a class="cabecera-admin" href="#admin" aria-current="page">Panel admin</a>
+        <a class="cabecera-nombre" href="#cuenta">
+          <span class="cabecera-avatar" aria-hidden="true">AD</span>
+          <span>Admin</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-pagina">
+    <header class="admin-cabeza">
+      <div>
+        <p class="admin-etiqueta">Panel de gobierno</p>
+        <h1>Estado general de la academia</h1>
+      </div>
+      <nav class="admin-nav" aria-label="Secciones del panel">
+        <a href="#rutas-academia" aria-current="page">Resumen y rutas</a>
+        <a href="#fuentes">Fuentes oficiales (3)</a>
+        <a href="#cuentas">Cuentas y roles</a>
+        <a href="#portafolios">Portafolios</a>
+        <a href="#actividad">Actividad</a>
+        <a class="boton-sec" href="#inicio">Ver como estudiante</a>
+      </nav>
+    </header>
+
+    <section class="admin-kpis" aria-label="Resumen de estado">
+      <article class="admin-kpi">
+        <p class="admin-kpi-etq">Estudiantes</p>
+        <p class="admin-kpi-val">27</p>
+        <p class="admin-kpi-desc">+5 en los últimos 7 días</p>
+      </article>
+      <article class="admin-kpi">
+        <p class="admin-kpi-etq">Rutas publicadas</p>
+        <p class="admin-kpi-val" id="kpi-rutas">10 de 11</p>
+        <p class="admin-kpi-desc" id="kpi-rutas-desc">Las demás dicen «Próximamente»</p>
+      </article>
+      <article class="admin-kpi">
+        <p class="admin-kpi-etq">Fuentes oficiales</p>
+        <p class="admin-kpi-val admin-pendiente">3 por revisar</p>
+        <p class="admin-kpi-desc">10 vigiladas cada semana</p>
+      </article>
+      <article class="admin-kpi">
+        <p class="admin-kpi-etq">Salud del sistema</p>
+        <p class="admin-kpi-val admin-ok">● Operativo</p>
+        <p class="admin-kpi-desc">PostgreSQL conectada</p>
+      </article>
+    </section>
+
+    <div class="admin-rejilla">
+      <div class="admin-col">
+        <section class="admin-bloque" id="rutas-academia" aria-labelledby="titulo-rutas">
+          <div class="admin-bloque-cab">
+            <h2 id="titulo-rutas">Rutas de la academia</h2>
+            <p>Donde se elige lenguaje o motor, la ruta y cada opción se gestionan por separado. Ocultar un lenguaje o una ruta no borra el avance de los estudiantes.</p>
+          </div>
+          <ul class="admin-rutas-lista" id="admin-rutas-lista"></ul>
+        </section>
+
+        <section class="admin-bloque" id="orden" aria-labelledby="titulo-orden">
+          <div class="admin-bloque-cab">
+            <h2 id="titulo-orden">Niveles en orden con candado</h2>
+            <p>Con el candado puesto, cada nivel se abre al completar el anterior. Quitarlo es inmediato y no toca el avance de nadie.</p>
+          </div>
+          <div class="admin-ruta-fila">
+            <div class="admin-fila">
+              <div class="admin-ruta-info">
+                <div class="admin-ruta-titulo">Candado general</div>
+                <p class="admin-ruta-meta">Todas las rutas publicadas avanzan en orden. El Nivel 1 y los niveles ya empezados siguen abiertos.</p>
+              </div>
+              <div class="admin-fila-fin">
+                <span class="admin-pill admin-pill-ok">● Puesto</span>
+                <button type="button" class="admin-interruptor" role="switch" aria-checked="true" aria-label="Candado general"></button>
+              </div>
+            </div>
+          </div>
+          <div class="admin-ruta-fila nube-destacada">
+            <div class="admin-fila">
+              <div class="admin-ruta-info">
+                <div class="admin-ruta-titulo"><span class="ruta-num">11</span> Nube y CI/CD</div>
+                <p class="admin-ruta-meta">10 niveles · En orden (ci-vm aún sin probar)</p>
+              </div>
+              <div class="admin-fila-fin">
+                <span class="admin-pill admin-pill-ok">En orden</span>
+                <button type="button" class="boton-sec">Pasar a libre</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-bloque" id="motores" aria-labelledby="titulo-motores">
+          <div class="admin-bloque-cab">
+            <h2 id="titulo-motores">Motores reales en el navegador</h2>
+            <p>Programas que corren en el equipo del estudiante sin consumir memoria del servidor.</p>
+          </div>
+          <ul class="admin-motores">
+            <li class="admin-motor">
+              <div class="admin-motor-cab"><h3>Linux en navegador</h3><span class="admin-pill admin-pill-ok">Listo</span></div>
+              <dl>
+                <div><dt>Retos</dt><dd>LIN-1 a 16</dd></div>
+                <div><dt>Memoria</dt><dd>96 MiB</dd></div>
+                <div><dt>Arranque</dt><dd>Al abrir</dd></div>
+              </dl>
+            </li>
+            <li class="admin-motor">
+              <div class="admin-motor-cab"><h3>PostgreSQL</h3><span class="admin-pill admin-pill-ok">Listo</span></div>
+              <dl>
+                <div><dt>Retos</dt><dd>SQL real</dd></div>
+                <div><dt>Descarga</dt><dd>Bajo pedido</dd></div>
+                <div><dt>Arranque</dt><dd>En caché</dd></div>
+              </dl>
+            </li>
+            <li class="admin-motor">
+              <div class="admin-motor-cab"><h3>Python + pytest y coverage</h3><span class="admin-pill admin-pill-ok">Listo</span></div>
+              <dl>
+                <div><dt>Retos</dt><dd>QA-1 a 10</dd></div>
+                <div><dt>Descarga</dt><dd>2,07 MB</dd></div>
+                <div><dt>Arranque</dt><dd>0,13 s caché</dd></div>
+              </dl>
+            </li>
+            <li class="admin-motor">
+              <div class="admin-motor-cab"><h3>Redes · Linux 6.8</h3><span class="admin-pill admin-pill-pend">Pendiente móvil</span></div>
+              <dl>
+                <div><dt>Imagen</dt><dd>≤ 10 MB</dd></div>
+                <div><dt>Memoria</dt><dd>96 MB RAM</dd></div>
+                <div><dt>Libre armada</dt><dd>49 / 74 MB</dd></div>
+              </dl>
+            </li>
+            <li class="admin-motor nube-full">
+              <div class="admin-motor-cab">
+                <h3>Nube · ci-vm (Alpine 3.21 + Git 2.47.3 + Go 386)</h3>
+                <span class="admin-pill admin-pill-apagado" id="motor-nube-pill">Sin probar</span>
+              </div>
+              <dl>
+                <div><dt>Imagen prevista</dt><dd>≤ 10 MB</dd></div>
+                <div><dt>Memoria</dt><dd>96 MB RAM</dd></div>
+                <div><dt>Estado técnico</dt><dd>Sin construir</dd></div>
+                <div><dt>Alcance honesto</dt><dd>Sin nube externa</dd></div>
+              </dl>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="admin-col">
+        <section class="admin-bloque" aria-labelledby="titulo-salud">
+          <div class="admin-bloque-cab"><h2 id="titulo-salud">Salud técnica y operación</h2></div>
+          <ul class="admin-salud-lista">
+            <li><span>Servidor</span><strong class="admin-ok-txt">Operativo</strong></li>
+            <li><span>Base de datos</span><strong class="admin-ok-txt">PostgreSQL conectada</strong></li>
+            <li><span>Rutas visibles</span><strong id="salud-rutas">10 de 11</strong></li>
+            <li><span>Lenguajes en Programación</span><strong>7 de 7 activos</strong></li>
+            <li><span>Motores en Bases de datos</span><strong>5 de 5 activos</strong></li>
+            <li><span>Interruptores encendidos</span><strong id="salud-flags">15 de 16</strong></li>
+            <li><span>Fuentes oficiales</span><strong class="admin-ok-txt">Todas responden</strong></li>
+          </ul>
+
+          <details class="admin-flags" id="det-flags">
+            <summary><span>Interruptores (FLAGS)</span><span class="admin-pill admin-pill-mini">Solo lectura</span></summary>
+            <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-flags">
+              <table>
+                <caption id="cap-flags">Estado de variables FLAGS del servidor</caption>
+                <thead>
+                  <tr><th scope="col">Interruptor</th><th scope="col">Estado</th></tr>
+                </thead>
+                <tbody id="flags-tbody"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <section class="admin-bloque" id="actividad" aria-labelledby="titulo-actividad">
+          <div class="admin-bloque-cab">
+            <h2 id="titulo-actividad">Registro de actividad</h2>
+            <p>Quién, qué y cuándo.</p>
+          </div>
+          <ul class="act-lista">
+            <li class="act-item"><strong>Sistema revisó fuentes oficiales</strong><span>Hoy · 06:00 · 3 por revisar</span></li>
+            <li class="act-item"><strong>Admin registró propuesta Ruta 11 Nube (sin probar)</strong><span>Hoy · 12:20 · entorno-nube-vm</span></li>
+            <li class="act-item"><strong>Admin dejó preparada Ruta 10 Redes (pendiente móvil)</strong><span>Ayer · 10:15 · entorno-redes-vm</span></li>
+          </ul>
+          <a href="#registro" style="font-size:13px;font-weight:700;color:var(--senal);">Ver todo el registro →</a>
+        </section>
+
+        <section class="admin-bloque" id="cuentas" aria-labelledby="titulo-accesos">
+          <div class="admin-bloque-cab"><h2 id="titulo-accesos">Accesos de gestión</h2></div>
+          <a class="acceso-item" href="#cuentas-roles">
+            <div><strong>Cuentas y roles</strong><small>27 estudiantes · 1 administrador</small></div>
+            <span class="admin-pill">28</span>
+          </a>
+          <a class="acceso-item" href="#fuentes-oficiales">
+            <div><strong>Fuentes oficiales</strong><small>Comparar cambios en las 10 URLs</small></div>
+            <span class="admin-pill admin-pill-pend">3 pendientes</span>
+          </a>
+          <a class="acceso-item" href="#portafolios">
+            <div><strong>Portafolios públicos</strong><small>Supervisar enlaces activos</small></div>
+            <span class="admin-pill">Ver</span>
+          </a>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <span>NEXUS LABS es una academia para aprender programación desde cero.</span>
+      <span>Panel administrador</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const RUTAS = [
+        { num: "01", slug: "programacion", sigla: "PR", nombre: "Programación", niveles: 20, flag: "aula", color: "--ruta-programacion", activa: true, subtitulo: "lenguajes", sublista: ["Python", "JavaScript", "COBOL", "Ensamblador", "C", "Lua", "Prolog"] },
+        { num: "02", slug: "web", sigla: "WB", nombre: "Web: frontend y backend", niveles: 10, flag: "entorno-web", color: "--ruta-web", activa: true },
+        { num: "03", slug: "seo", sigla: "SG", nombre: "SEO y GEO", niveles: 10, flag: "entorno-web", color: "--ruta-seo", activa: true },
+        { num: "04", slug: "datos", sigla: "BD", nombre: "Bases de datos", niveles: 28, flag: "entorno-sql", color: "--ruta-datos", activa: true, subtitulo: "motores", sublista: ["PostgreSQL", "MySQL", "MongoDB", "Redis", "Neo4j"] },
+        { num: "05", slug: "git", sigla: "GT", nombre: "Git", niveles: 10, flag: "entorno-git", color: "--ruta-git", activa: true },
+        { num: "06", slug: "linux", sigla: "LX", nombre: "Linux", niveles: 16, flag: "entorno-linux", color: "--ruta-linux", activa: true },
+        { num: "07", slug: "docker", sigla: "DK", nombre: "Docker", niveles: 8, flag: "entorno-docker", color: "--ruta-docker", activa: true },
+        { num: "08", slug: "seguridad", sigla: "CS", nombre: "Ciberseguridad", niveles: 18, flag: "entorno-seguridad", color: "--ruta-seguridad", activa: true },
+        { num: "09", slug: "qa", sigla: "QA", nombre: "Pruebas y Calidad (QA)", niveles: 10, flag: "entorno-qa", color: "--ruta-qa", activa: true },
+        { num: "10", slug: "redes", sigla: "RED", nombre: "Redes y Protocolos", niveles: 10, flag: "entorno-redes-vm", color: "--ruta-redes", activa: true },
+        { num: "11", slug: "nube", sigla: "NUBE", nombre: "Nube y CI/CD", niveles: 10, flag: "entorno-nube-vm", color: "--ruta-nube", activa: false }
+      ];
+      let nubeActiva = false;
+
+      function render() {
+        const nb = RUTAS.find(r => r.slug === "nube");
+        nb.activa = nubeActiva;
+        const abiertas = RUTAS.filter(r => r.activa).length;
+        document.getElementById("kpi-rutas").textContent = `${abiertas} de ${RUTAS.length}`;
+        document.getElementById("kpi-rutas-desc").textContent = abiertas === RUTAS.length ? "Todas abiertas" : "Las demás dicen «Próximamente»";
+        document.getElementById("salud-rutas").textContent = `${abiertas} de ${RUTAS.length}`;
+        document.getElementById("salud-flags").textContent = nubeActiva ? "16 de 16" : "15 de 16";
+
+        const mq = document.getElementById("motor-nube-pill");
+        mq.textContent = nubeActiva ? "Vista previa (sin probar)" : "Sin probar";
+        mq.className = nubeActiva ? "admin-pill admin-pill-pend" : "admin-pill admin-pill-apagado";
+
+        document.getElementById("admin-rutas-lista").innerHTML = RUTAS.map(r => {
+          const ok = r.activa;
+          const pill = ok ? `<span class="admin-pill admin-pill-ok">● Publicada</span>` : `<span class="admin-pill admin-pill-apagado">○ Sin publicar</span>`;
+          if (r.sublista) {
+            const label = r.subtitulo === "motores" ? "Con motores" : "Con lenguajes";
+            const verb = r.subtitulo === "motores" ? "Ver motores ▾" : "Ver lenguajes ▾";
+            return `<li class="admin-ruta-fila" style="--color-ruta:var(${r.color});">
+              <details class="admin-grupo">
+                <summary class="admin-fila">
+                  <div class="admin-fila-izq">
+                    <span class="ruta-icono" aria-hidden="true">${r.sigla}</span>
+                    <div class="admin-ruta-info">
+                      <div class="admin-ruta-titulo"><span class="ruta-num">${r.num}</span> ${r.nombre} <span class="admin-pill admin-pill-mini">${label}</span></div>
+                      <p class="admin-ruta-meta">${r.sublista.length} de ${r.sublista.length} ${r.subtitulo} activos · ${r.niveles} niveles · <code>${r.flag}</code></p>
+                    </div>
+                  </div>
+                  <div class="admin-fila-fin">${pill}<span class="desp-lbl">${verb}</span></div>
+                </summary>
+                <div class="admin-sublista">
+                  ${r.sublista.map(item => `<div class="admin-sub-item"><span>${item}</span><button type="button" class="admin-interruptor" role="switch" aria-checked="true" aria-label="${item}"></button></div>`).join("")}
+                </div>
+              </details>
+            </li>`;
+          }
+          const isNube = r.slug === "nube";
+          const nota = isNube && !ok
+            ? `<p class="admin-nota">Apagada en el servidor: <code>ci-vm</code> aún no está construida ni probada en navegador real. Enciende <code>entorno-nube-vm</code> en <code>FLAGS</code> solo tras validar.</p>`
+            : "";
+          return `<li class="admin-ruta-fila${!ok ? " oculta" : ""}${isNube ? " nube-destacada" : ""}" style="--color-ruta:var(${r.color});">
+            <div class="admin-fila">
+              <div class="admin-fila-izq">
+                <span class="ruta-icono" aria-hidden="true">${r.sigla}</span>
+                <div class="admin-ruta-info">
+                  <div class="admin-ruta-titulo"><span class="ruta-num">${r.num}</span> ${r.nombre}</div>
+                  <p class="admin-ruta-meta">${r.niveles} niveles · <code>${r.flag}</code></p>
+                </div>
+              </div>
+              <div class="admin-fila-fin">
+                ${pill}
+                <button type="button" class="admin-interruptor" role="switch" aria-checked="${ok ? "true" : "false"}" data-switch-ruta="${r.slug}" aria-label="${r.nombre}"></button>
+              </div>
+            </div>
+            ${nota}
+          </li>`;
+        }).join("");
+
+        document.getElementById("flags-tbody").innerHTML = [
+          ["entorno-web", true],
+          ["entorno-sql", true],
+          ["entorno-git", true],
+          ["entorno-linux", true],
+          ["entorno-docker", true],
+          ["entorno-seguridad", true],
+          ["entorno-qa", true],
+          ["entorno-redes-vm", true],
+          ["entorno-nube-vm", nubeActiva]
+        ].map(([name, on]) => `<tr><th scope="row"><code>${name}</code></th><td><span class="admin-pill ${on ? "admin-pill-ok" : "admin-pill-apagado"}">${on ? "Encendido" : "Apagado"}</span></td></tr>`).join("");
+      }
+
+      function applyState(est) {
+        document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.setAttribute("aria-pressed", b.dataset.est === est ? "true" : "false"));
+        nubeActiva = est === "est-admin-nube-activa";
+        document.getElementById("det-flags").open = nubeActiva;
+        render();
+      }
+      document.getElementById("admin-rutas-lista").addEventListener("click", e => {
+        const sw = e.target.closest("[data-switch-ruta='nube']");
+        if (!sw) return;
+        applyState(nubeActiva ? "est-admin-nube-apagada" : "est-admin-nube-activa");
+      });
+      document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.addEventListener("click", () => applyState(b.dataset.est)));
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const lbl = theme === "claro" ? "Tema oscuro" : "Tema claro";
+        document.getElementById("btn-tema").textContent = lbl;
+        document.getElementById("btn-tema-cab").textContent = lbl;
+      }
+      const toggleTheme = () => setTheme(document.documentElement.getAttribute("data-theme") === "claro" ? "oscuro" : "claro");
+      document.getElementById("btn-tema").addEventListener("click", toggleTheme);
+      document.getElementById("btn-tema-cab").addEventListener("click", toggleTheme);
+
+      applyState("est-admin-nube-apagada");
+    })();
+  </script>
+</body>
+</html>
