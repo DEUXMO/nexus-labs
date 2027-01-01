@@ -43,7 +43,7 @@ cp "$alpine/lib/ld-musl-i386.so.1" "$usr/lib/libc.so"
 cp "$alpine/usr/lib/libssl.so.3" "$usr/lib/libssl.so"
 cp "$alpine/usr/lib/libcrypto.so.3" "$usr/lib/libcrypto.so"
 cp "$alpine/usr/lib/libz.so.1" "$usr/lib/libz.so" 2>/dev/null || cp "$alpine/lib/libz.so.1" "$usr/lib/libz.so"
-conf="--host=i686-linux-musl --prefix=/usr"
+conf="--build=x86_64-linux-gnu --host=i686-linux-musl --prefix=/usr"
 
 # openssl: solo el programa; las bibliotecas son las de Alpine.
 sacar openssl
@@ -78,7 +78,8 @@ CFLAGS += -DHAVE_SETNS -DHAVE_HANDLE_AT -DNEED_STRLCPY
 %.o: %.c
 	\$(QUIET_CC)\$(CC) \$(CFLAGS) \$(EXTRA_CFLAGS) -c -o \$@ \$<
 FIN
-for d in lib ip bridge misc; do make -C "$d" -f Makefile -j"$n" CCOPTS=-Os LDFLAGS=-s $( [ "$d" = misc ] && echo ss || echo all ) -I "$PWD" >/dev/null; done
+make -j"$n" SUBDIRS="lib ip bridge" CCOPTS=-Os LDFLAGS=-s >/dev/null
+make SUBDIRS=misc TARGETS=ss CCOPTS=-Os LDFLAGS=-s >/dev/null
 
 sacar iptables
 ./configure $conf --disable-nftables --disable-ipv6 --disable-shared --enable-static --disable-connlabel --disable-devel CFLAGS='-Os -D__UAPI_DEF_ETHHDR=0' LDFLAGS=-s >/dev/null
