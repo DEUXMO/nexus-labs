@@ -35,5 +35,11 @@
 
 ## Las dos pruebas que no pasaron en `aad6569` (no son fallos de la página)
 - **Firefox, recuperar la contraseña:** el aviso «no coinciden» viene en la página que responde el servidor, y `clave.js`, que lo quita, llega después. El robot escribió en medio y miró antes de tiempo. Se repitió aquí retrasando `clave.js`: fallan las mismas dos comprobaciones, y al rato la página queda bien sola. Ahora la prueba espera a que la página termine de cargar.
-- **Chrome 2/2, cortada a los 10 minutos:** todo lo que alcanzó a correr pasó. La máquina de la CI iba lenta (en `4563b43`, con una igual de lenta, terminó en 9 min 56 s) y lo añadido aquí sumó unos segundos. No se tocó el límite. Ahora el bloque `aula-` hace escritorio y teléfono a la vez (aquí, de 41 s a 24 s, con las mismas 97 comprobaciones) y TypeScript, el recorrido más largo, va primero.
+- **Chrome 2/2, cortada a los 10 minutos:** todo lo que alcanzó a correr pasó. La máquina de la CI iba lenta (en `4563b43`, con una igual de lenta, terminó en 9 min 56 s) y lo añadido aquí sumó unos segundos. No se tocó el límite. Ahora el bloque `aula-` hace en Chrome escritorio y teléfono a la vez (aquí, de 41 s a 24 s, con las mismas 97 comprobaciones). En Firefox no: se probó, una ventana le quitaba el foco al editor de la otra, y volvió a ir una detrás de otra. Además, el recorrido de TypeScript, el más largo, va primero.
 - Las dos mitades de Chrome siguen cerca del límite cuando la máquina es lenta: la primera ha llegado a 9 min 58 s.
+
+## Lo que no pasó en `708f404`
+- **Firefox, el aula:** lo causó probar las dos vistas a la vez (arriba). Solo queda así en Chrome.
+- **Chrome, girar el teléfono con el Mapa abierto:** girado, el taller queda por debajo de la pantalla, y Chrome deja de dibujarlo y de avisarle del cambio de tamaño hasta que se ve. Comprobado aquí: fuera de la pantalla dibuja 0 cuadros y sigue en «mapa»; al bajar hasta él, cambia enseguida. El alumno lo ve bien. La prueba ahora baja hasta el taller, y si falla dice en cuál de los dos giros: 269 vueltas aquí, sin fallos.
+- **Métricas, `/inicio` en móvil:** 4.108 ms hasta ver lo principal, con límite de 2.500. El código de la página era el mismo que en `aad6569`, que dio 692, y en las nueve medidas anteriores estuvo entre 664 y 708. Se mide una sola vez por página, así que un tropiezo de la máquina basta para que falle. No se tocó el límite.
+- «Retos en la máquina Linux» pasó, pero en 9 min 54 s de 10: también va justo cuando la máquina es lenta.

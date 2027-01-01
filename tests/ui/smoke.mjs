@@ -601,8 +601,9 @@ for (const vista of vistas) {
 }
 
 // Aula (interruptores aula y entorno-programacion). La CI arranca el servidor con AULA=1 y los enciende.
-// Las dos vistas van a la vez, cada una con su cuenta: las dos mitades de la CI pasan por aquí y el tiempo es justo.
-await Promise.all(vistas.map(async (vista) => {
+// En Chrome, las dos vistas van a la vez, cada una con su cuenta: las dos mitades de la CI pasan por aquí y el tiempo
+// es justo. En Firefox y WebKit, una detrás de otra: en Firefox, una ventana le quita el foco al editor de la otra.
+const pasarPorElAula = async (vista) => {
   const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
   const page = await ctx.newPage();
   const errores = [];
@@ -825,7 +826,9 @@ await Promise.all(vistas.map(async (vista) => {
   }
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
   await ctx.close();
-}));
+};
+if (NAVEGADOR === 'chromium') await Promise.all(vistas.map(pasarPorElAula));
+else for (const vista of vistas) await pasarPorElAula(vista);
 
 // Escribir un reto desde cero hasta aprobarlo, y abrir el aula con una conexión lenta.
 if (process.env.AULA === '1') {
@@ -2362,12 +2365,17 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     ok(`${id}: las pestañas van con las flechas`, (await marco.locator('#p-rutas').isVisible()) && (await marco.locator('#p-rutas tbody tr').count()) >= 8);
     if (vista.isMobile) {
       if (await pestanaSeVe(id, 'Mapa', marco, marco.locator('#tab-mapa'), marco.locator('#mapa'))) ok(`${id}: la pestaña Mapa enseña el mapa`, true);
-      // Al girar el teléfono el mapa va encima de la terminal; al volver, sigue en su pestaña.
+      // Al girar el teléfono el mapa va encima de la terminal; al volver, sigue en su pestaña. Girado, el taller queda por
+      // debajo de la pantalla, y Chrome no le avisa del cambio hasta que se ve: se baja a él, como haría el alumno.
       const recto = page.viewportSize();
-      await page.setViewportSize({ width: recto.height, height: recto.width });
-      const girado = await marco.locator('#taller[data-vista="terminal"]').waitFor({ state: 'attached', timeout: 5000 }).then(() => true, () => false);
-      await page.setViewportSize(recto);
-      ok(`${id}: girar el teléfono y volver no quita el mapa`, girado && await marco.locator('#taller[data-vista="mapa"] #mapa').waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false));
+      const girarA = async (medida, selector) => {
+        await page.setViewportSize(medida);
+        await page.locator('#entorno').scrollIntoViewIfNeeded();
+        return marco.locator(selector).waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+      };
+      const girado = await girarA({ width: recto.height, height: recto.width }, '#taller[data-vista="terminal"] #mapa');
+      const devuelta = await girarA(recto, '#taller[data-vista="mapa"] #mapa');
+      ok(`${id}: girar el teléfono y volver no quita el mapa`, girado && devuelta, `girado: ${girado}, de vuelta: ${devuelta}`);
     }
     await marco.locator('#inspeccionar button', { hasText: 'web' }).click();
     ok(`${id}: al elegir un equipo solo salen sus rutas`, (await marco.locator('#p-rutas').isVisible()) && (await marco.locator('#p-rutas tbody th').allInnerTexts()).every((t) => t === 'web'));
