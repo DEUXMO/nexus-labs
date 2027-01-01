@@ -4,13 +4,13 @@
 
 ## Qué hay
 
-- Servidor Go con portada (once rutas en orden recomendado), página 404, `/healthz` y `/readyz`.
+- Servidor Go con portada (doce rutas en orden recomendado), página 404, `/healthz` y `/readyz`.
 - Sistema visual **v2.5 · Taller Sereno** aplicado al código ([Etapa 7 base](diseno/README.md#7-v25--reestructura-visual-web-escritorio-primero), [Etapa 8](diseno/README.md#8-v25--entornos-estilo-herramienta-real-adaptados-a-tu-paleta) y [Etapa 10](diseno/README.md#10-v25--academia-general-2-roles-lobbies-y-marco-unificado)): tokens de color con contraste medido, borde de control accesible (`--borde-control`), tema claro y oscuro, fuentes propias (Plus Jakarta Sans y JetBrains Mono, licencia OFL) servidas desde el propio sitio y soporte para modo de colores forzados.
 - Requerimientos funcionales, arquitectura, aislamiento de código y hoja de ruta organizados en [docs/requerimientos/](requerimientos/README.md).
 - PostgreSQL: migraciones `0001_base.sql` (usuarios, sesiones, progreso), `0002_intentos_entrada.sql`
   (freno de intentos), `0003_recuperar_clave.sql` (recuperar contraseña), `0004_lenguaje_curso.sql`
   (lenguaje por curso), `0005_roles.sql` (roles `estudiante` y `administrador`) y `0006_mas_lenguajes.sql` (admite lenguajes nuevos), aplicadas solas al arrancar.
-- Cuentas y roles: Crear cuenta, Entrar, Salir, Inicio personal (`/inicio` con progreso real en las 11 rutas y contador de retos) y Panel de Administración (`/admin`, solo para `administrador`, con `ADMIN_EMAILS`). Contraseñas con argon2id, sesión en
+- Cuentas y roles: Crear cuenta, Entrar, Salir, Inicio personal (`/inicio` con progreso real en las 12 rutas y contador de retos) y Panel de Administración (`/admin`, solo para `administrador`, con `ADMIN_EMAILS`). Contraseñas con argon2id, sesión en
   cookie `HttpOnly` (`__Host-` y `Secure` en producción), protección contra formularios de otras webs (CSRF)
   y bloqueo de 15 minutos tras 5 fallos seguidos para un mismo correo.
 - Núcleo multi-entorno y rutas por Partes (`internal/contenido`, `internal/web/entornos_registro.go`, `ruta.go`, `aula.go`): registro declarativo con 3 perfiles CSP mínimos (`estricto`, `worker-wasm`, `preview-web`), soporte para cursos de herramienta única (`lenguajes: []`), paneles propios (`panel_propio`) y protocolo `postMessage` v2 con los 4 estados obligatorios.
@@ -49,6 +49,7 @@
 - **Ruta Pruebas y Calidad (QA)** (Etapa 37): programada y apagada (`entorno-qa`). 10 niveles y 40 retos con pytest y coverage de verdad en el navegador. Falta probarla en un teléfono real y encenderla.
 - **Ruta Redes y Protocolos** (Etapa 38): programada y apagada (`entorno-redes-vm`). 10 niveles y 40 retos con cuatro equipos Linux de verdad en el navegador. Las cuentas de administrador ya pueden abrir sus retos desde `/admin`; falta probarla en un teléfono real y encenderla.
 - **Ruta Nube y CI/CD** (Etapa 39): programada y apagada (`entorno-nube-vm`). 10 niveles y 40 retos con un pipeline, infraestructura como código y un proxy que corren de verdad en el navegador. Las cuentas de administrador ya pueden abrir sus retos desde `/admin`; falta probarla en un teléfono real y encenderla.
+- **Ruta Inteligencia Artificial y Agentes** (Etapa 40): programada y apagada (`entorno-ia`). 10 niveles y 40 retos en Python, con un modelo de lenguaje simulado y a la vista. Las cuentas de administrador ya pueden abrir sus retos desde `/admin`; falta probarla en un teléfono real y encenderla. Con ella están programadas las 12 rutas.
 - Después: **Guía Rápida + Radar**, motor semanal multi-fuente y **P4** (pasada fina móvil) en [docs/requerimientos/hoja-de-ruta.md](requerimientos/hoja-de-ruta.md).
 
 ## Estructura

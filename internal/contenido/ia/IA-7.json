@@ -1,0 +1,206 @@
+{
+  "id": "IA-7",
+  "nombre": "MCP: servidor y cliente",
+  "pasos": [
+    "Petición y respuesta",
+    "Anunciar herramientas",
+    "Llamar y fallar bien",
+    "El cliente"
+  ],
+  "retos": [
+    {
+      "id": "IA-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Una petición y su respuesta",
+      "explicacion": "**MCP** es un acuerdo para que cualquier agente use las herramientas de cualquier programa. El que ofrece herramientas es el **servidor** y el que las usa, el **cliente**.\n\nSe hablan con **JSON-RPC 2.0**: cada petición lleva un `id`, y la respuesta repite ese mismo `id`. La respuesta trae `result` si fue bien o `error` si no, nunca los dos.\n\nAquí usamos la versión `2026-07-28`. Las anteriores empezaban con un saludo llamado `initialize`, que todavía verás en muchos programas. Ahora cada petición dice su versión en `_meta`, y `server/discover` pregunta qué sabe hacer el servidor.\n\nUn navegador no puede abrir otros programas, así que cliente y servidor viven en el mismo Python. Los mensajes son los de verdad.",
+      "ejemplo": "# Petición\n{\"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"tools/list\", \"params\": {…}}\n\n# Respuesta buena\n{\"jsonrpc\": \"2.0\", \"id\": 7, \"result\": {\"resultType\": \"complete\", …}}\n\n# Respuesta con error\n{\"jsonrpc\": \"2.0\", \"id\": 7, \"error\": {\"code\": -32601, \"message\": \"…\"}}",
+      "tarea": "En `mensajes.py`, completa las dos funciones. `bien(peticion, datos)` responde con `result`, que lleva `resultType` en `complete` y además los `datos`. `mal(peticion, codigo, texto)` responde con `error`. Las dos copian el `id` de la petición.",
+      "pista": "`{\"resultType\": \"complete\", **datos}` junta los dos. El `id` es `peticion[\"id\"]`: puede ser un número o un texto, así que cópialo tal cual.",
+      "inicial": {
+        "mensajes.py": "def bien(peticion, datos):\n    return {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": datos}\n\n\ndef mal(peticion, codigo, texto):\n    return {\"jsonrpc\": \"2.0\", \"id\": 1, \"error\": texto}\n",
+        "probar.py": "from nexus_ia import Transporte, meta\nfrom servidor import atender\n\ntransporte = Transporte(atender)\nfor id, metodo in [(1, \"server/discover\"), (2, \"tools/volar\")]:\n    print(transporte.enviar({\"jsonrpc\": \"2.0\", \"id\": id, \"method\": metodo, \"params\": {\"_meta\": meta()}}))\n",
+        "servidor.py": "from mensajes import bien, mal\nfrom nexus_ia import VERSION_MCP\n\n\ndef atender(peticion):\n    if peticion[\"method\"] == \"server/discover\":\n        return bien(peticion, {\"supportedVersions\": [VERSION_MCP], \"capabilities\": {\"tools\": {}}, \"ttlMs\": 60000, \"cacheScope\": \"public\"})\n    return mal(peticion, -32601, f\"Método desconocido: {peticion['method']}\")\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "servidor.py"
+        ],
+        "flujo": "mcp"
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "La respuesta buena",
+            "codigo": "from mensajes import bien\nr=bien({'id':7,'method':'x'},{'tools':[]})\nigual(r,{'jsonrpc':'2.0','id':7,'result':{'resultType':'complete','tools':[]}},'bien() con el id 7')\n",
+            "falta": "Copia el `id` y añade `resultType` a los datos."
+          },
+          {
+            "nombre": "El id puede ser un texto",
+            "codigo": "from mensajes import bien, mal\nigual(bien({'id':'a-1'},{}).get('id'),'a-1','El id de bien()')\nigual(mal({'id':'a-1'},-32601,'no').get('id'),'a-1','El id de mal()')\n",
+            "falta": "No lo conviertas ni lo inventes: es `peticion[\"id\"]`."
+          },
+          {
+            "nombre": "La respuesta con error",
+            "codigo": "from mensajes import mal\nigual(mal({'id':8},-32601,'Método desconocido'),{'jsonrpc':'2.0','id':8,'error':{'code':-32601,'message':'Método desconocido'}},'mal() con el id 8')\n",
+            "falta": "`error` es un diccionario con `code` y `message`. Y no lleva `result`."
+          }
+        ]
+      },
+      "exito": "Con esas dos funciones ya puedes contestar a cualquier cliente MCP."
+    },
+    {
+      "id": "IA-7.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Anuncia lo que sabes hacer",
+      "explicacion": "El cliente no adivina qué herramientas tienes: pregunta con `tools/list`. Cada herramienta se anuncia con tres cosas: `name`, `description` e `inputSchema`, el esquema de sus argumentos.\n\nLa **descripción la lee el modelo** para decidir cuándo usarla. «Busca» no le dice nada. «Dice el estado de un pedido de la tienda a partir de su número» sí.\n\n`inputSchema` es el JSON Schema que ya conoces del nivel 4.",
+      "ejemplo": "{\n    \"name\": \"clima\",\n    \"description\": \"Dice el tiempo que hace hoy en una ciudad.\",\n    \"inputSchema\": {\n        \"type\": \"object\",\n        \"properties\": {\"ciudad\": {\"type\": \"string\"}},\n        \"required\": [\"ciudad\"],\n    },\n}",
+      "tarea": "En `herramientas.py`, anuncia `buscar_pedido` dentro de la lista `HERRAMIENTAS`. Su único argumento es `id`, un entero desde 1, obligatorio. No admite argumentos de más. Escribe una descripción de al menos 5 palabras que nombre el pedido.",
+      "pista": "Copia el ejemplo y cambia los nombres. Para «desde 1» usa `\"minimum\": 1`; para cerrar la puerta a lo demás, `\"additionalProperties\": False` dentro de `inputSchema`.",
+      "inicial": {
+        "herramientas.py": "HERRAMIENTAS = [\n    {\n        \"name\": \"buscar_pedido\",\n        \"description\": \"Busca\",\n        \"inputSchema\": {\"type\": \"object\"},\n    },\n]\n",
+        "probar.py": "from nexus_ia import Transporte, meta\nfrom servidor import atender\n\ntransporte = Transporte(atender)\nrespuesta = transporte.enviar({\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/list\", \"params\": {\"_meta\": meta()}})\nfor herramienta in respuesta[\"result\"][\"tools\"]:\n    print(herramienta[\"name\"], \"·\", herramienta[\"description\"])\n    print(\"   Argumentos:\", herramienta[\"inputSchema\"])\n",
+        "servidor.py": "from herramientas import HERRAMIENTAS\nfrom mensajes import bien, mal\nfrom nexus_ia import VERSION_MCP\n\n\ndef atender(peticion):\n    if peticion[\"method\"] == \"server/discover\":\n        return bien(peticion, {\"supportedVersions\": [VERSION_MCP], \"capabilities\": {\"tools\": {}}, \"ttlMs\": 60000, \"cacheScope\": \"public\"})\n    if peticion[\"method\"] == \"tools/list\":\n        return bien(peticion, {\"tools\": HERRAMIENTAS, \"ttlMs\": 60000, \"cacheScope\": \"public\"})\n    return mal(peticion, -32601, f\"Método desconocido: {peticion['method']}\")\n",
+        "mensajes.py": "def bien(peticion, datos):\n    return {\"jsonrpc\": \"2.0\", \"id\": peticion[\"id\"], \"result\": {\"resultType\": \"complete\", **datos}}\n\n\ndef mal(peticion, codigo, texto):\n    return {\"jsonrpc\": \"2.0\", \"id\": peticion[\"id\"], \"error\": {\"code\": codigo, \"message\": texto}}\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "servidor.py",
+          "mensajes.py"
+        ],
+        "flujo": "mcp"
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Está anunciada",
+            "codigo": "from herramientas import HERRAMIENTAS\ndebe([h.get('name') for h in HERRAMIENTAS]==['buscar_pedido'],'En la lista tiene que haber una herramienta llamada **buscar_pedido**.')\nd=HERRAMIENTAS[0].get('description','')\ndebe(len(d.split())>=5 and 'pedido' in ia.normalizar(d),'Con la descripción «'+d+'», un modelo no sabría cuándo usarla.')\n",
+            "falta": "Escribe la descripción pensando en quien tiene que elegir."
+          },
+          {
+            "nombre": "Acepta un número de pedido",
+            "codigo": "from herramientas import HERRAMIENTAS\np=ia.validar({'id':42},HERRAMIENTAS[0]['inputSchema'])\ndebe(not p,'Rechaza `{\"id\": 42}`: '+'; '.join(p))\n",
+            "falta": "El argumento se llama `id` y su tipo es `integer`."
+          },
+          {
+            "nombre": "Rechaza lo demás",
+            "codigo": "from herramientas import HERRAMIENTAS\ne=HERRAMIENTAS[0]['inputSchema']\nfor d,c in (({},'una llamada sin `id`'),({'id':'42'},'un `id` que es texto'),({'id':0},'el `id` 0'),({'id':42,'borrar':True},'un argumento que nadie pidió')):\n    debe(ia.validar(d,e),'Acepta '+c+'.')\n",
+            "falta": "Necesitas `required`, `minimum` y `additionalProperties`."
+          }
+        ]
+      },
+      "exito": "Un agente que no has visto nunca ya sabría usar tu herramienta."
+    },
+    {
+      "id": "IA-7.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Dos clases de error",
+      "explicacion": "Con `tools/call` el cliente usa una herramienta. Puede fallar de dos maneras, y MCP las separa.\n\n**Error del protocolo:** pide una herramienta que no existe. Es culpa del programa cliente. Se contesta con `error` y el código `-32602`.\n\n**Error de la herramienta:** los argumentos no cumplen el esquema, o el pedido no existe. Eso lo puede **corregir el modelo** si lo lee. Va en un `result` normal, con el motivo en el texto y `isError` en `True`.\n\nLa trampa es mandar todo por `error`: el modelo no siempre llega a verlo y repite el fallo.",
+      "ejemplo": "# La forma del resultado, ya hecha en resultado():\n{\"content\": [{\"type\": \"text\", \"text\": \"Pedido 42: entregado\"}], \"isError\": False}",
+      "tarea": "En `llamadas.py`, completa `llamar(peticion)`: si la herramienta no está anunciada, `mal` con `-32602`; si los argumentos no cumplen su esquema, `resultado` con los problemas e `isError`; si la función lanza un error, lo mismo con su mensaje.",
+      "pista": "Busca el anuncio en `HERRAMIENTAS` por `name`. Usa `validar(argumentos, anuncio[\"inputSchema\"])` antes de llamar. Después, `try` y `except Exception as error`.",
+      "inicial": {
+        "llamadas.py": "from herramientas import FUNCIONES, HERRAMIENTAS\nfrom mensajes import bien, mal\nfrom nexus_ia import validar\n\n\ndef resultado(peticion, texto, es_error=False):\n    return bien(peticion, {\"content\": [{\"type\": \"text\", \"text\": texto}], \"isError\": es_error})\n\n\ndef llamar(peticion):\n    nombre = peticion[\"params\"][\"name\"]\n    argumentos = peticion[\"params\"].get(\"arguments\", {})\n    return resultado(peticion, FUNCIONES[nombre](**argumentos))\n",
+        "probar.py": "from nexus_ia import Transporte, meta\nfrom servidor import atender\n\ntransporte = Transporte(atender)\nfor id, (nombre, argumentos) in enumerate([\n    (\"buscar_pedido\", {\"id\": 42}),\n    (\"buscar_pedido\", {\"id\": \"abc\"}),\n    (\"buscar_pedido\", {\"id\": 99}),\n    (\"volar\", {}),\n], 1):\n    respuesta = transporte.enviar({\"jsonrpc\": \"2.0\", \"id\": id, \"method\": \"tools/call\",\n                                   \"params\": {\"name\": nombre, \"arguments\": argumentos, \"_meta\": meta()}})\n    print(nombre, argumentos, \"→\", respuesta.get(\"result\") or respuesta.get(\"error\"))\n",
+        "servidor.py": "from herramientas import HERRAMIENTAS\nfrom llamadas import llamar\nfrom mensajes import bien, mal\nfrom nexus_ia import VERSION_MCP\n\n\ndef atender(peticion):\n    if peticion[\"method\"] == \"server/discover\":\n        return bien(peticion, {\"supportedVersions\": [VERSION_MCP], \"capabilities\": {\"tools\": {}}, \"ttlMs\": 60000, \"cacheScope\": \"public\"})\n    if peticion[\"method\"] == \"tools/list\":\n        return bien(peticion, {\"tools\": HERRAMIENTAS, \"ttlMs\": 60000, \"cacheScope\": \"public\"})\n    if peticion[\"method\"] == \"tools/call\":\n        return llamar(peticion)\n    return mal(peticion, -32601, f\"Método desconocido: {peticion['method']}\")\n",
+        "herramientas.py": "HERRAMIENTAS = [\n    {\n        \"name\": \"buscar_pedido\",\n        \"description\": \"Dice el estado de un pedido de la tienda a partir de su número.\",\n        \"inputSchema\": {\n            \"type\": \"object\",\n            \"properties\": {\"id\": {\"type\": \"integer\", \"minimum\": 1}},\n            \"required\": [\"id\"],\n            \"additionalProperties\": False,\n        },\n    },\n]\nPEDIDOS = {42: \"entregado\", 43: \"en camino\"}\n\n\ndef buscar_pedido(id):\n    if id not in PEDIDOS:\n        raise LookupError(f\"No existe el pedido {id}\")\n    return f\"Pedido {id}: {PEDIDOS[id]}\"\n\n\nFUNCIONES = {\"buscar_pedido\": buscar_pedido}\n",
+        "mensajes.py": "def bien(peticion, datos):\n    return {\"jsonrpc\": \"2.0\", \"id\": peticion[\"id\"], \"result\": {\"resultType\": \"complete\", **datos}}\n\n\ndef mal(peticion, codigo, texto):\n    return {\"jsonrpc\": \"2.0\", \"id\": peticion[\"id\"], \"error\": {\"code\": codigo, \"message\": texto}}\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "servidor.py",
+          "herramientas.py",
+          "mensajes.py"
+        ],
+        "flujo": "mcp"
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Una llamada buena",
+            "codigo": "from llamadas import llamar\nr=llamar({'id':5,'params':{'name':'buscar_pedido','arguments':{'id':42}}})\ndebe('result' in r and r['result'].get('isError') is False and r['result']['content'][0]['text']=='Pedido 42: entregado','Con el pedido 42 contestó `'+json.dumps(r,ensure_ascii=False)[:200]+'`.')\n",
+            "falta": "No cambies `resultado`: ya tiene la forma que pide MCP."
+          },
+          {
+            "nombre": "Una herramienta que no existe",
+            "codigo": "from llamadas import llamar\nr=llamar({'id':6,'params':{'name':'volar','arguments':{}}})\ndebe('error' in r and r['error'].get('code')==-32602 and r['id']==6,'Con una herramienta que no existe tiene que contestar con `error` y el código -32602.')\n",
+            "falta": "Eso es un error del protocolo: `return mal(peticion, -32602, …)`."
+          },
+          {
+            "nombre": "Argumentos que no cumplen",
+            "codigo": "from llamadas import llamar\nfor a in ({'id':'abc'},{},{'id':42,'x':1}):\n    r=llamar({'id':7,'params':{'name':'buscar_pedido','arguments':a}})\n    debe('result' in r and r['result'].get('isError') is True,'Con los argumentos `'+json.dumps(a)+'` tiene que contestar con `result` e `isError` en True, para que el modelo lo corrija.')\n    debe('id' in r['result']['content'][0]['text'] or 'x' in r['result']['content'][0]['text'],'El texto no dice qué argumento está mal.')\n",
+            "falta": "Valida **antes** de llamar y manda los problemas en el texto."
+          },
+          {
+            "nombre": "Un fallo dentro de la herramienta",
+            "codigo": "from llamadas import llamar\nr=llamar({'id':8,'params':{'name':'buscar_pedido','arguments':{'id':99}}})\ndebe('result' in r and r['result'].get('isError') is True and 'No existe el pedido 99' in r['result']['content'][0]['text'],'Con el pedido 99 contestó `'+json.dumps(r,ensure_ascii=False)[:200]+'`.')\n",
+            "falta": "Atrapa el error y manda su mensaje con `isError`."
+          }
+        ]
+      },
+      "exito": "Tu servidor dice qué pasó a quien puede arreglarlo."
+    },
+    {
+      "id": "IA-7.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El otro lado: el cliente",
+      "explicacion": "Ahora te toca el lado del agente. Ante un servidor que no conoces, el orden es: preguntar qué versión habla con `server/discover`, pedir la lista con `tools/list` y, si está lo que buscas, usarlo con `tools/call`.\n\nDos detalles que se olvidan: cada petición lleva un `id` **distinto**, y todas llevan `_meta`, con la versión. La función `meta()` ya lo prepara.\n\nY el cliente tiene que entender las dos clases de error.",
+      "ejemplo": "{\"jsonrpc\": \"2.0\", \"id\": 3, \"method\": \"tools/call\",\n \"params\": {\"name\": \"buscar_pedido\", \"arguments\": {\"id\": 42}, \"_meta\": meta()}}",
+      "tarea": "En `cliente.py`, completa `usar(nombre, argumentos)`. Devuelve el texto del resultado. Si el servidor no habla `VERSION_MCP`, si no ofrece la herramienta, si llega un `error` o si viene `isError`, devuelve un texto que empiece por `Error:`, sin llamar cuando no haga falta. Arregla también `pedir`: todos sus mensajes llevan el mismo `id`.",
+      "pista": "En `pedir`, suma 1 a `self.ultimo_id` antes de mandar. En `usar`, ve en orden y sal con `return` en cuanto algo no encaje. El texto está en `respuesta[\"result\"][\"content\"][0][\"text\"]`.",
+      "inicial": {
+        "cliente.py": "from nexus_ia import VERSION_MCP, meta\n\n\nclass Cliente:\n    def __init__(self, transporte):\n        self.transporte = transporte\n        self.ultimo_id = 1\n\n    def pedir(self, metodo, **datos):\n        return self.transporte.enviar({\"jsonrpc\": \"2.0\", \"id\": self.ultimo_id, \"method\": metodo, \"params\": {**datos, \"_meta\": meta()}})\n\n    def usar(self, nombre, argumentos):\n        respuesta = self.pedir(\"tools/call\", name=nombre, arguments=argumentos)\n        return respuesta[\"result\"][\"content\"][0][\"text\"]\n",
+        "probar.py": "from cliente import Cliente\nfrom nexus_ia import Transporte\nfrom servidor import atender\n\ncliente = Cliente(Transporte(atender))\nprint(cliente.usar(\"buscar_pedido\", {\"id\": 42}))\nprint(cliente.usar(\"buscar_pedido\", {\"id\": \"abc\"}))\n",
+        "servidor.py": "from herramientas import HERRAMIENTAS\nfrom llamadas import llamar\nfrom mensajes import bien, mal\nfrom nexus_ia import VERSION_MCP\n\n\ndef atender(peticion):\n    if peticion[\"method\"] == \"server/discover\":\n        return bien(peticion, {\"supportedVersions\": [VERSION_MCP], \"capabilities\": {\"tools\": {}}, \"ttlMs\": 60000, \"cacheScope\": \"public\"})\n    if peticion[\"method\"] == \"tools/list\":\n        return bien(peticion, {\"tools\": HERRAMIENTAS, \"ttlMs\": 60000, \"cacheScope\": \"public\"})\n    if peticion[\"method\"] == \"tools/call\":\n        return llamar(peticion)\n    return mal(peticion, -32601, f\"Método desconocido: {peticion['method']}\")\n",
+        "llamadas.py": "from herramientas import FUNCIONES, HERRAMIENTAS\nfrom mensajes import bien, mal\nfrom nexus_ia import validar\n\n\ndef resultado(peticion, texto, es_error=False):\n    return bien(peticion, {\"content\": [{\"type\": \"text\", \"text\": texto}], \"isError\": es_error})\n\n\ndef llamar(peticion):\n    nombre = peticion[\"params\"][\"name\"]\n    argumentos = peticion[\"params\"].get(\"arguments\", {})\n    anuncio = next((h for h in HERRAMIENTAS if h[\"name\"] == nombre), None)\n    if anuncio is None:\n        return mal(peticion, -32602, f\"Herramienta desconocida: {nombre}\")\n    problemas = validar(argumentos, anuncio[\"inputSchema\"])\n    if problemas:\n        return resultado(peticion, \"; \".join(problemas), True)\n    try:\n        return resultado(peticion, FUNCIONES[nombre](**argumentos))\n    except Exception as error:\n        return resultado(peticion, str(error), True)\n",
+        "herramientas.py": "HERRAMIENTAS = [\n    {\n        \"name\": \"buscar_pedido\",\n        \"description\": \"Dice el estado de un pedido de la tienda a partir de su número.\",\n        \"inputSchema\": {\n            \"type\": \"object\",\n            \"properties\": {\"id\": {\"type\": \"integer\", \"minimum\": 1}},\n            \"required\": [\"id\"],\n            \"additionalProperties\": False,\n        },\n    },\n]\nPEDIDOS = {42: \"entregado\", 43: \"en camino\"}\n\n\ndef buscar_pedido(id):\n    if id not in PEDIDOS:\n        raise LookupError(f\"No existe el pedido {id}\")\n    return f\"Pedido {id}: {PEDIDOS[id]}\"\n\n\nFUNCIONES = {\"buscar_pedido\": buscar_pedido}\n",
+        "mensajes.py": "def bien(peticion, datos):\n    return {\"jsonrpc\": \"2.0\", \"id\": peticion[\"id\"], \"result\": {\"resultType\": \"complete\", **datos}}\n\n\ndef mal(peticion, codigo, texto):\n    return {\"jsonrpc\": \"2.0\", \"id\": peticion[\"id\"], \"error\": {\"code\": codigo, \"message\": texto}}\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "servidor.py",
+          "llamadas.py",
+          "herramientas.py",
+          "mensajes.py"
+        ],
+        "flujo": "mcp"
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Pregunta, mira la lista y usa",
+            "codigo": "from cliente import Cliente\nfrom servidor import atender\nv=[]\ndef s(p):\n    v.append(p); return atender(p)\nigual(Cliente(ia.Transporte(s)).usar('buscar_pedido',{'id':43}),'Pedido 43: en camino','Al pedir el pedido 43')\nigual([p['method'] for p in v],['server/discover','tools/list','tools/call'],'Los mensajes que mandó')\ndebe(len({p['id'] for p in v})==3,'Los tres mensajes llevan ids '+str([p['id'] for p in v])+': tienen que ser distintos.')\ndebe(all('io.modelcontextprotocol/protocolVersion' in p['params'].get('_meta',{}) for p in v),'Falta `_meta` en algún mensaje.')\n",
+            "falta": "Primero `server/discover`, después `tools/list` y al final `tools/call`."
+          },
+          {
+            "nombre": "Un servidor de otra versión",
+            "codigo": "from cliente import Cliente\nfrom servidor import atender\nv=[]\ndef s(p):\n    v.append(p['method']); r=atender(p)\n    if p['method']=='server/discover': r['result']['supportedVersions']=['2031-01-01']\n    return r\nr=Cliente(ia.Transporte(s)).usar('buscar_pedido',{'id':42})\ndebe(str(r).startswith('Error:'),'Con un servidor que no habla tu versión contestó `'+repr(r)+'`.')\ndebe('tools/call' not in v,'Siguió adelante con un servidor que no entiende tus mensajes.')\n",
+            "falta": "Mira si `VERSION_MCP` está en `supportedVersions`."
+          },
+          {
+            "nombre": "Lo que no ofrece, no se pide",
+            "codigo": "from cliente import Cliente\nfrom servidor import atender\nv=[]\ndef s(p):\n    v.append(p['method']); return atender(p)\nr=Cliente(ia.Transporte(s)).usar('volar',{})\ndebe(str(r).startswith('Error:') and 'tools/call' not in v,'Pidió `volar` aunque no estaba en la lista.')\n",
+            "falta": "Busca el nombre en la lista antes de llamar."
+          },
+          {
+            "nombre": "Las dos clases de error",
+            "codigo": "from cliente import Cliente\nfrom servidor import atender\nr=Cliente(ia.Transporte(atender)).usar('buscar_pedido',{'id':99})\nigual(r,'Error: No existe el pedido 99','Con un resultado que trae isError')\ndef s(p):\n    if p['method']=='tools/call': return {'jsonrpc':'2.0','id':p['id'],'error':{'code':-32603,'message':'se rompió'}}\n    return atender(p)\nigual(Cliente(ia.Transporte(s)).usar('buscar_pedido',{'id':42}),'Error: se rompió','Con una respuesta que trae error')\n",
+            "falta": "Comprueba `\"error\" in respuesta` y también `result[\"isError\"]`."
+          }
+        ]
+      },
+      "exito": "Escribiste los dos lados de MCP. Tu agente ya puede hablar con servidores que hizo otra persona."
+    }
+  ]
+}

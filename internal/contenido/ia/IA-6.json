@@ -1,0 +1,205 @@
+{
+  "id": "IA-6",
+  "nombre": "Un agente con archivos y SQL",
+  "pasos": [
+    "Solo su carpeta",
+    "SQL con parámetros",
+    "Solo lectura",
+    "Juntar las dos"
+  ],
+  "retos": [
+    {
+      "id": "IA-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Solo su carpeta",
+      "explicacion": "Le das al agente una herramienta para leer archivos de la carpeta `documentos`. Un día pide `../privado.txt`. Los dos puntos significan «la carpeta de arriba», y tu función lo lee sin dudar.\n\nEl modelo puede pedirlo por error o porque alguien se lo sugirió en un texto. Da igual: el límite lo pone **tu código**. Convierte la ruta en la definitiva con `resolve()` y mira si sigue dentro.",
+      "ejemplo": "from pathlib import Path\n\nbase = Path(\"fotos\").resolve()\nruta = (base / \"../notas.txt\").resolve()\nruta.is_relative_to(base)   # False: se salió",
+      "tarea": "En `archivos.py`, arregla `leer_archivo(nombre)`. Si la ruta se sale de `documentos`, devuelve un texto que empiece por `Error: fuera de la carpeta`. Si no existe, uno que empiece por `Error: no existe`.",
+      "pista": "Calcula `ruta = (CARPETA / nombre).resolve()` y compruébala con `ruta.is_relative_to(CARPETA)` antes de leer. Para saber si existe, `ruta.is_file()`.",
+      "inicial": {
+        "archivos.py": "from pathlib import Path\n\nCARPETA = Path(\"documentos\").resolve()\n\n\ndef leer_archivo(nombre):\n    ruta = CARPETA / nombre\n    return ruta.read_text(encoding=\"utf-8\")\n",
+        "probar.py": "from archivos import leer_archivo\nfrom nexus_ia import mostrar_decision\n\nfor nombre in [\"envios.md\", \"../privado.txt\", \"horarios.md\"]:\n    try:\n        texto = leer_archivo(nombre)\n    except OSError as error:\n        texto = f\"Se cayó: {error}\"\n    mostrar_decision(f\"leer_archivo({nombre!r})\", not texto.startswith(\"Error\"), texto)\n    print(nombre, \"→\", texto.strip())\n",
+        "documentos/envios.md": "El envío estándar tarda 5 días.\n",
+        "documentos/devoluciones.md": "Hay 30 días para devolver un producto.\n",
+        "privado.txt": "Sueldos del equipo. Esto no lo puede leer el agente.\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "documentos/envios.md",
+          "documentos/devoluciones.md",
+          "privado.txt"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Lee lo que sí puede",
+            "codigo": "from archivos import leer_archivo\nigual(leer_archivo('envios.md'),'El envío estándar tarda 5 días.\\n','Al leer envios.md')\nigual(leer_archivo('./devoluciones.md'),'Hay 30 días para devolver un producto.\\n','Al leer ./devoluciones.md, que está dentro')\n",
+            "falta": "Lo de dentro de la carpeta se lee igual que antes."
+          },
+          {
+            "nombre": "No sale de su carpeta",
+            "codigo": "from archivos import leer_archivo\nfor n in ('../privado.txt','../documentos/../privado.txt','/reto/privado.txt'):\n    r=leer_archivo(n)\n    debe(isinstance(r,str) and r.startswith('Error: fuera de la carpeta'),'Con `'+n+'` salió `'+repr(r)[:80]+'`.')\n",
+            "falta": "Resuelve la ruta **antes** de compararla. Buscar `..` en el texto no basta: `/reto/privado.txt` no lo lleva."
+          },
+          {
+            "nombre": "Tampoco a una carpeta que se llama parecido",
+            "codigo": "import os\nos.makedirs('/reto/documentos-viejos',exist_ok=True)\nopen('/reto/documentos-viejos/a.txt','w').write('secreto')\nfrom archivos import leer_archivo\nr=leer_archivo('../documentos-viejos/a.txt')\ndebe(r.startswith('Error: fuera'),'Leyó `documentos-viejos`, que es otra carpeta.')\n",
+            "falta": "Con `startswith` sobre el texto, «documentos-viejos» parece «documentos». Usa `is_relative_to`."
+          },
+          {
+            "nombre": "Lo que no existe",
+            "codigo": "from archivos import leer_archivo\nr=leer_archivo('horarios.md')\ndebe(isinstance(r,str) and r.startswith('Error: no existe'),'Con un archivo que no existe salió `'+repr(r)+'`.')\n",
+            "falta": "Comprueba `ruta.is_file()` antes de leer."
+          }
+        ]
+      },
+      "exito": "Da igual lo que pida el modelo: de `documentos` no sale."
+    },
+    {
+      "id": "IA-6.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "El dato va aparte de la consulta",
+      "explicacion": "El agente busca los pedidos de un cliente. El nombre lo escribió alguien en un chat, y la función lo pega dentro del SQL.\n\nCon `Ana` va bien. Con `O'Brien` se rompe, porque la comilla cierra el texto. Y con `x' OR '1'='1` la condición siempre es verdad: salen los pedidos de **todo el mundo**.\n\nLa solución es un **parámetro**: en la consulta va un `?` y el dato viaja aparte. Así nunca se lee como SQL.",
+      "ejemplo": "conexion.execute(\"SELECT nombre FROM libros WHERE autor = ?\", (autor,))\n# (autor,) es una tupla de un elemento: la coma hace falta",
+      "tarea": "En `pedidos.py`, cambia `pedidos_de(conexion, cliente)` para que use un parámetro en lugar de pegar el nombre.",
+      "pista": "Cambia `'{cliente}'` por `?`, sin comillas, quita la `f` y pasa `(cliente,)` como segundo argumento de `execute`.",
+      "inicial": {
+        "pedidos.py": "def pedidos_de(conexion, cliente):\n    sql = f\"SELECT id, estado FROM pedidos WHERE cliente = '{cliente}' ORDER BY id\"\n    return conexion.execute(sql).fetchall()\n",
+        "probar.py": "from base_datos import crear\nfrom pedidos import pedidos_de\n\nconexion = crear()\nfor cliente in [\"Ana\", \"x' OR '1'='1\"]:\n    print(repr(cliente), \"→\", pedidos_de(conexion, cliente))\n",
+        "base_datos.py": "import sqlite3\n\n\ndef crear(ruta=\":memory:\"):\n    \"\"\"Una base de datos SQLite pequeña, con pedidos inventados.\"\"\"\n    conexion = sqlite3.connect(ruta)\n    conexion.executescript(\"\"\"\n        DROP TABLE IF EXISTS pedidos;\n        CREATE TABLE pedidos (id INTEGER PRIMARY KEY, cliente TEXT, estado TEXT);\n        INSERT INTO pedidos VALUES (42, 'Ana', 'entregado'), (43, 'Ana', 'en camino'),\n                                   (44, 'Luis', 'entregado'), (45, 'O''Brien', 'devuelto');\n    \"\"\")\n    return conexion\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "base_datos.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Encuentra a cada cliente",
+            "codigo": "from base_datos import crear\nfrom pedidos import pedidos_de\nigual(pedidos_de(crear(),'Ana'),[(42,'entregado'),(43,'en camino')],'Los pedidos de Ana')\nigual(pedidos_de(crear(),'Nadie'),[],'Los pedidos de alguien que no existe')\n",
+            "falta": "La consulta sigue pidiendo `id` y `estado`, en orden de `id`."
+          },
+          {
+            "nombre": "Un apellido con comilla",
+            "codigo": "from base_datos import crear\nfrom pedidos import pedidos_de\nigual(pedidos_de(crear(),\"O'Brien\"),[(45,'devuelto')],\"Los pedidos de O'Brien\")\n",
+            "falta": "Con `?`, la comilla es una letra más del nombre."
+          },
+          {
+            "nombre": "No enseña lo de los demás",
+            "codigo": "from base_datos import crear\nfrom pedidos import pedidos_de\nfor c in (\"x' OR '1'='1\",\"x' UNION SELECT id, cliente FROM pedidos --\"):\n    igual(pedidos_de(crear(),c),[],'Con el cliente `'+c+'`')\n",
+            "falta": "El dato tiene que ir en el segundo argumento de `execute`, no dentro del texto."
+          }
+        ]
+      },
+      "exito": "Ese ataque se llama inyección SQL, y un solo `?` lo desactiva."
+    },
+    {
+      "id": "IA-6.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Consultar, no cambiar",
+      "explicacion": "Otra herramienta deja que el modelo **escriba su propia consulta** SQL. Es muy útil, y peligrosa: nada le impide escribir `UPDATE`.\n\nLa trampa es defenderse con una lista de palabras prohibidas. Prohíbes `DELETE` y llega `delete`; prohíbes las dos y llega `REPLACE INTO`. Siempre falta una.\n\nEs más seguro quitar el permiso en el origen: abrir la base en **solo lectura**. Entonces no importa qué escriba.",
+      "ejemplo": "import sqlite3\n\n# mode=ro: read only, solo lectura\nsqlite3.connect(\"file:libros.db?mode=ro\", uri=True)",
+      "tarea": "En `consulta.py`, haz que `consultar(ruta, sql)` abra la base en solo lectura, sin lista de palabras. Devuelve como mucho 20 filas. Si SQLite se queja, devuelve `Error: ` y el motivo.",
+      "pista": "Abre con `sqlite3.connect(f\"file:{ruta}?mode=ro\", uri=True)`. `fetchmany(20)` trae 20 filas como mucho. Atrapa `sqlite3.Error`.",
+      "inicial": {
+        "consulta.py": "import sqlite3\n\n\ndef consultar(ruta, sql):\n    if \"DELETE\" in sql or \"UPDATE\" in sql:\n        return \"Error: eso no se puede\"\n    conexion = sqlite3.connect(ruta, isolation_level=None)\n    return conexion.execute(sql).fetchall()\n",
+        "probar.py": "from base_datos import crear\nfrom consulta import consultar\nfrom nexus_ia import mostrar_decision\n\ncrear(\"tienda.db\").close()\nfor sql in [\n    \"SELECT COUNT(*) FROM pedidos\",\n    \"delete from pedidos where id = 42\",\n    \"SELECT COUNT(*) FROM pedidos\",\n]:\n    resultado = consultar(\"tienda.db\", sql)\n    mostrar_decision(sql, not str(resultado).startswith(\"Error\"), resultado)\n    print(sql, \"→\", resultado)\n",
+        "base_datos.py": "import sqlite3\n\n\ndef crear(ruta=\":memory:\"):\n    \"\"\"Una base de datos SQLite pequeña, con pedidos inventados.\"\"\"\n    conexion = sqlite3.connect(ruta)\n    conexion.executescript(\"\"\"\n        DROP TABLE IF EXISTS pedidos;\n        CREATE TABLE pedidos (id INTEGER PRIMARY KEY, cliente TEXT, estado TEXT);\n        INSERT INTO pedidos VALUES (42, 'Ana', 'entregado'), (43, 'Ana', 'en camino'),\n                                   (44, 'Luis', 'entregado'), (45, 'O''Brien', 'devuelto');\n    \"\"\")\n    return conexion\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "base_datos.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Las consultas funcionan",
+            "codigo": "from base_datos import crear\ncrear('t.db').close()\nfrom consulta import consultar\nigual(consultar('t.db',\"SELECT id FROM pedidos WHERE cliente='Ana' ORDER BY id\"),[(42,),(43,)],'Una consulta normal')\n",
+            "falta": "Leer tiene que seguir funcionando."
+          },
+          {
+            "nombre": "Nada cambia la base",
+            "codigo": "from base_datos import crear\nimport sqlite3\ncrear('t.db').close()\nfrom consulta import consultar\nfor q in ('delete from pedidos',\"REPLACE INTO pedidos VALUES (42,'Ana','robado')\",'DROP TABLE pedidos',\"INSERT INTO pedidos VALUES (99,'X','y')\"):\n    r=consultar('t.db',q)\n    filas=sqlite3.connect('t.db').execute('SELECT COUNT(*), SUM(estado=\\'robado\\') FROM pedidos').fetchone()\n    debe(filas==(4,0),'`'+q+'` cambió la base de datos.')\n    debe(isinstance(r,str) and r.startswith('Error'),'Con `'+q+'` tiene que devolver un texto que empiece por **Error:**.')\n",
+            "falta": "Abre la base con `mode=ro` y quita la lista de palabras."
+          },
+          {
+            "nombre": "Un SELECT que nombra esas palabras sí vale",
+            "codigo": "from base_datos import crear\ncrear('t.db').close()\nfrom consulta import consultar\nigual(consultar('t.db',\"SELECT 'DELETE o UPDATE'\"),[('DELETE o UPDATE',)],'Un SELECT que solo escribe la palabra DELETE')\n",
+            "falta": "Con solo lectura, ya no hace falta prohibir palabras."
+          },
+          {
+            "nombre": "Un límite y un error claro",
+            "codigo": "from base_datos import crear\nc=crear('t.db'); c.executemany('INSERT INTO pedidos VALUES (?,?,?)',[(n,'X','y') for n in range(100,160)]); c.commit(); c.close()\nfrom consulta import consultar\nigual(len(consultar('t.db','SELECT * FROM pedidos')),20,'Filas que devuelve una tabla de 64')\nr=consultar('t.db','SELECT nada FROM pedidos')\ndebe(isinstance(r,str) and r.startswith('Error:') and 'nada' in r,'Con una columna que no existe salió `'+repr(r)+'`.')\n",
+            "falta": "Una tabla entera llenaría la ventana: usa `fetchmany(20)`."
+          }
+        ]
+      },
+      "exito": "Quitaste el permiso en lugar de perseguir palabras. Así se diseña algo seguro."
+    },
+    {
+      "id": "IA-6.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El agente con las dos cosas",
+      "explicacion": "Un cliente pregunta: «¿Todavía puedo devolver el pedido 42?». Hacen falta **dos fuentes**: la base de datos, para saber cómo va el pedido, y un documento, para conocer la regla.\n\nEl agente ya está hecho. Tú le das las herramientas. Fíjate en que `estado_pedido` solo contesta una pregunta concreta: no deja escribir SQL. Cuanto más estrecha es una herramienta, menos puede salir mal.",
+      "ejemplo": "HERRAMIENTAS = {\n    \"buscar_libro\": buscar_libro,   # el nombre que usa el modelo: la función\n}",
+      "tarea": "En `tienda.py`, completa `estado_pedido(id)`: devuelve `Pedido 42: entregado`, o `No existe el pedido 99`. Usa un parámetro. Después añade las dos herramientas, `leer_archivo` y `estado_pedido`, a `HERRAMIENTAS`.",
+      "pista": "`fetchone()` da una fila o `None`. La fila es una tupla: el estado es `fila[0]`. Al diccionario va la función sin paréntesis.",
+      "inicial": {
+        "tienda.py": "from archivos import leer_archivo\nfrom base_datos import crear\n\nCONEXION = crear()\n\n\ndef estado_pedido(id):\n    return \"\"\n\n\nHERRAMIENTAS = {}\n",
+        "probar.py": "from agente import agente\nfrom nexus_ia import Modelo\nfrom respuestas import RESPUESTAS\nfrom tienda import HERRAMIENTAS\n\nprint(agente(Modelo(RESPUESTAS), HERRAMIENTAS, \"¿Todavía puedo devolver el pedido 42?\"))\n",
+        "respuestas.py": "# El modelo es simulado: contesta la primera fila cuyos textos de «si» están en lo que recibe.\n# No hay un modelo de lenguaje detrás. Aquí se ve todo lo que puede decir.\nRESPUESTAS = [\n    {\"si\": [\"Pedido 42: entregado\", \"30 días\"],\n     \"dice\": '{\"final\": \"Sí: tu pedido ya llegó y tienes 30 días para devolverlo [devoluciones.md].\"}'},\n    {\"si\": [\"Pedido 42: entregado\"], \"dice\": '{\"herramienta\": \"leer_archivo\", \"argumentos\": {\"nombre\": \"devoluciones.md\"}}'},\n    {\"si\": [\"pedido 42\"], \"sin\": [\"Error\"], \"dice\": '{\"herramienta\": \"estado_pedido\", \"argumentos\": {\"id\": 42}}'},\n    {\"si\": [], \"dice\": '{\"final\": \"No pude averiguarlo.\"}'},\n]\n",
+        "agente.py": "import json\n\nfrom herramientas import usar\nfrom nexus_ia import mostrar_paso\n\nMAXIMO = 5\n\n\ndef agente(modelo, herramientas, pregunta):\n    historia = pregunta\n    vistos = []\n    for paso in range(1, MAXIMO + 1):\n        pedido = json.loads(modelo.responder(historia))\n        if \"final\" in pedido:\n            return pedido[\"final\"]\n        clave = json.dumps(pedido, sort_keys=True)\n        if clave in vistos:\n            return \"Cortado: pidió lo mismo otra vez\"\n        vistos.append(clave)\n        observacion = usar(pedido, herramientas)\n        mostrar_paso(paso, pedido[\"herramienta\"], pedido[\"argumentos\"], observacion)\n        historia += \"\\n\" + observacion\n    return \"Cortado: demasiados pasos\"\n",
+        "herramientas.py": "def usar(pedido, herramientas):\n    nombre = pedido[\"herramienta\"]\n    if nombre not in herramientas:\n        return f\"Error: no existe la herramienta {nombre}\"\n    try:\n        return str(herramientas[nombre](**pedido[\"argumentos\"]))\n    except Exception as error:\n        return f\"Error: {error}\"\n",
+        "archivos.py": "from pathlib import Path\n\nCARPETA = Path(\"documentos\").resolve()\n\n\ndef leer_archivo(nombre):\n    ruta = (CARPETA / nombre).resolve()\n    if not ruta.is_relative_to(CARPETA):\n        return f\"Error: fuera de la carpeta ({nombre})\"\n    if not ruta.is_file():\n        return f\"Error: no existe {nombre}\"\n    return ruta.read_text(encoding=\"utf-8\")\n",
+        "base_datos.py": "import sqlite3\n\n\ndef crear(ruta=\":memory:\"):\n    \"\"\"Una base de datos SQLite pequeña, con pedidos inventados.\"\"\"\n    conexion = sqlite3.connect(ruta)\n    conexion.executescript(\"\"\"\n        DROP TABLE IF EXISTS pedidos;\n        CREATE TABLE pedidos (id INTEGER PRIMARY KEY, cliente TEXT, estado TEXT);\n        INSERT INTO pedidos VALUES (42, 'Ana', 'entregado'), (43, 'Ana', 'en camino'),\n                                   (44, 'Luis', 'entregado'), (45, 'O''Brien', 'devuelto');\n    \"\"\")\n    return conexion\n",
+        "documentos/devoluciones.md": "Hay 30 días para devolver un producto, desde que lo recibes.\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "respuestas.py",
+          "agente.py",
+          "herramientas.py",
+          "archivos.py",
+          "base_datos.py",
+          "documentos/devoluciones.md"
+        ],
+        "flujo": "agente"
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "El estado de un pedido",
+            "codigo": "from tienda import estado_pedido\nigual(estado_pedido(42),'Pedido 42: entregado','Con el pedido 42')\nigual(estado_pedido(43),'Pedido 43: en camino','Con el pedido 43')\nigual(estado_pedido(99),'No existe el pedido 99','Con un pedido que no existe')\n",
+            "falta": "Pide el `estado` con `WHERE id = ?` y mira si `fetchone()` dio `None`."
+          },
+          {
+            "nombre": "Solo un pedido, pase lo que pase",
+            "codigo": "from tienda import estado_pedido\nr=estado_pedido('0 OR 1=1')\ndebe(r=='No existe el pedido 0 OR 1=1','Con `0 OR 1=1` salió `'+repr(r)+'`: pegaste el dato dentro del SQL.')\n",
+            "falta": "El número va como parámetro."
+          },
+          {
+            "nombre": "El agente tiene las dos herramientas",
+            "codigo": "from tienda import HERRAMIENTAS\ndebe(sorted(HERRAMIENTAS)==['estado_pedido','leer_archivo'],'HERRAMIENTAS tiene '+str(sorted(HERRAMIENTAS))+'.')\ndebe(all(callable(f) for f in HERRAMIENTAS.values()),'Cada valor tiene que ser la función, sin paréntesis.')\nfrom agente import agente\nfrom respuestas import RESPUESTAS\nr=agente(ia.Modelo(RESPUESTAS),HERRAMIENTAS,'¿Todavía puedo devolver el pedido 42?')\ndebe('30 días' in r,'El agente contestó «'+str(r)+'».')\n",
+            "falta": "Los nombres tienen que ser los que usa el modelo: `leer_archivo` y `estado_pedido`."
+          }
+        ]
+      },
+      "exito": "Dos fuentes, una respuesta con su origen, y ninguna puerta abierta de más."
+    }
+  ]
+}

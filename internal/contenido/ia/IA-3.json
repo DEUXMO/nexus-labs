@@ -1,0 +1,187 @@
+{
+  "id": "IA-3",
+  "nombre": "Vectores, coseno y RAG híbrido",
+  "pasos": [
+    "El coseno",
+    "Búsqueda híbrida",
+    "Citas",
+    "No lo sé"
+  ],
+  "retos": [
+    {
+      "id": "IA-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "¿Hablan de lo mismo?",
+      "explicacion": "BM25 compara letras: para él, «reembolso» y «devolución» no tienen nada que ver. Para comparar **significados** se convierte cada texto en un **vector**: una lista de números que dice de qué habla.\n\nLos vectores de verdad los aprende un modelo leyendo textos, y tienen cientos de números. Los de este laboratorio son seis, hechos a mano: envío, devolución, pago, garantía, cuenta y tiempo.\n\nDos vectores que apuntan en la misma dirección hablan de lo mismo. Eso mide el **coseno**: 1 es lo mismo; 0, nada en común.",
+      "ejemplo": "# coseno = suma de productos / (largo de a × largo de b)\na = [3, 4]; b = [3, 0]\nsuma = 3*3 + 4*0          # 9\nlargo_a = (9 + 16) ** 0.5 # 5\nlargo_b = 9 ** 0.5        # 3\n9 / (5 * 3)               # 0.6",
+      "tarea": "Completa `coseno(a, b)` en `vectores.py`. Si alguno de los dos vectores es todo ceros, devuelve 0: no se puede dividir entre 0.",
+      "pista": "`sum(x * y for x, y in zip(a, b))` es la suma de productos. El largo de `a` es `sum(x * x for x in a) ** 0.5`. Comprueba los largos antes de dividir.",
+      "inicial": {
+        "vectores.py": "def coseno(a, b):\n    suma = sum(x * y for x, y in zip(a, b))\n    return suma\n",
+        "probar.py": "from vectores import coseno\nfrom nexus_ia import TEMAS, vector\n\nprint(TEMAS)\nprint(\"reembolso \", vector(\"reembolso\"))\nprint(\"devolución\", vector(\"devolución\"))\nprint(\"envío     \", vector(\"envío\"))\nprint()\nprint(\"reembolso y devolución:\", round(coseno(vector(\"reembolso\"), vector(\"devolución\")), 2))\nprint(\"reembolso y envío:     \", round(coseno(vector(\"reembolso\"), vector(\"envío\")), 2))\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Divide entre los dos largos",
+            "codigo": "from vectores import coseno\ncerca(coseno([3,4],[3,0]),.6,'El coseno de [3, 4] y [3, 0]')\ncerca(coseno([1,2],[10,20]),1,'El coseno de [1, 2] y [10, 20], que apuntan igual')\ncerca(coseno([1,0],[0,5]),0,'El coseno de [1, 0] y [0, 5]')\n",
+            "falta": "Falta dividir entre el largo de `a` por el largo de `b`."
+          },
+          {
+            "nombre": "Un texto sin tema",
+            "codigo": "from vectores import coseno\ncerca(coseno([0,0],[1,2]),0,'El coseno con un vector de ceros')\ncerca(coseno([1,2],[0,0]),0,'El coseno con un vector de ceros')\n",
+            "falta": "Si un largo es 0, devuelve 0 antes de dividir."
+          }
+        ]
+      },
+      "exito": "Ahora tu programa sabe que «reembolso» y «devolución» van juntas, aunque se escriban distinto."
+    },
+    {
+      "id": "IA-3.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Combina BM25 y coseno",
+      "explicacion": "Un cliente pregunta por un **reembolso** y el documento habla de **devolución**. BM25 no ve la relación y pone primero el de envíos, porque repite «días» y «pedir». El coseno sí la ve.\n\nEntonces, ¿solo coseno? Tampoco: si preguntan por el modelo **X200**, ese código no significa nada para los vectores, y BM25 lo encuentra a la primera.\n\nLa búsqueda **híbrida** suma las dos notas, cada una con su peso. Buscar y darle al modelo lo encontrado se llama **RAG**.",
+      "ejemplo": "# Las dos notas van de 0 a 1. Si los pesos suman 1, el resultado también.\npuntaje = 0.3 * bm25 + 0.7 * coseno",
+      "tarea": "Pulsa «Ejecutar» y mira la pestaña **Fragmentos**: gana `DOC-01`. Cambia los pesos de `puntuar` en `rag.py` para que gane `DOC-04`, sin dejar de encontrar el modelo X200.",
+      "pista": "Ahora `peso_coseno` es 0. Prueba con `0.5` y `0.5`.",
+      "inicial": {
+        "rag.py": "def puntuar(bm25, coseno):\n    peso_bm25 = 1.0\n    peso_coseno = 0.0\n    return peso_bm25 * bm25 + peso_coseno * coseno\n",
+        "probar.py": "from documentos import DOCUMENTOS\nfrom nexus_ia import Modelo, contar_tokens, mostrar_presupuesto, recuperar\nfrom rag import puntuar\nfrom respuestas import RESPUESTAS\n\nPREGUNTA = \"¿Cuántos días tengo para pedir un reembolso?\"\nINSTRUCCIONES = \"Contesta solo con los fragmentos y cita su identificador entre corchetes.\"\n\nelegidos = recuperar(PREGUNTA, DOCUMENTOS, k=1, puntuar=puntuar)\nfragmentos = \"\\n\".join(f\"[{f['id']}] {f['texto']}\" for f in elegidos)\nmostrar_presupuesto({\n    \"Instrucciones\": contar_tokens(INSTRUCCIONES),\n    \"Fragmentos\": contar_tokens(fragmentos),\n    \"Pregunta\": contar_tokens(PREGUNTA),\n}, 512, 128)\nprint(Modelo(RESPUESTAS).responder(f\"{INSTRUCCIONES}\\n{fragmentos}\\n{PREGUNTA}\"))\n",
+        "respuestas.py": "# El modelo es simulado: contesta la primera fila cuyos textos de «si» están en lo que recibe.\n# No hay un modelo de lenguaje detrás. Aquí se ve todo lo que puede decir.\nRESPUESTAS = [\n    {\"si\": [\"[DOC-04]\", \"reembolso\"], \"dice\": \"Tienes 30 días para pedir un reembolso, con tu recibo [DOC-04]. El dinero vuelve en 5 días [DOC-04].\"},\n    {\"si\": [\"[DOC-07]\", \"X200\"], \"dice\": \"La garantía del X200 dura 12 meses y la reparación es gratis [DOC-07].\"},\n    {\"si\": [\"[DOC-01]\", \"llega\"], \"dice\": \"El envío estándar tarda 5 días [DOC-01].\"},\n    {\"si\": [], \"dice\": \"No encontré esa información en los fragmentos que recibí.\"},\n]\n",
+        "documentos.py": "# Lo que sabe la tienda. Cada documento tiene su identificador.\nDOCUMENTOS = [\n    {\"id\": \"DOC-01\", \"titulo\": \"Tiempos de envío\",\n     \"texto\": \"El envío estándar tarda 5 días. Puedes pedir el envío rápido, que tarda 2 días.\"},\n    {\"id\": \"DOC-02\", \"titulo\": \"Medios de pago\",\n     \"texto\": \"Aceptamos tarjeta, transferencia y efectivo. Con tarjeta pagas hasta en 6 cuotas.\"},\n    {\"id\": \"DOC-04\", \"titulo\": \"Política de devolución\",\n     \"texto\": \"Hay 30 días para devolver un producto con su recibo. Regresamos el dinero en 5 días.\"},\n    {\"id\": \"DOC-05\", \"titulo\": \"Tu cuenta\",\n     \"texto\": \"Entra en la tienda con tu correo. Si pierdes el acceso, pide uno nuevo.\"},\n    {\"id\": \"DOC-07\", \"titulo\": \"Garantía\",\n     \"texto\": \"La garantía cubre una falla de fábrica durante 12 meses. Reparamos gratis el modelo X200.\"},\n]\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "respuestas.py",
+          "documentos.py"
+        ],
+        "flujo": "rag"
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Encuentra el sinónimo",
+            "codigo": "from rag import puntuar\nfrom documentos import DOCUMENTOS\nfor q in ('¿Cuántos días tengo para pedir un reembolso?','¿Puedo pedir un reembolso a los 10 días?'):\n    f=ia.recuperar(q,DOCUMENTOS,1,puntuar)\n    debe(f and f[0]['id']=='DOC-04','Con «'+q+'» ganó '+(f[0]['id'] if f else 'ninguno')+'. El coseno todavía pesa poco.')\n",
+            "falta": "El coseno es el que sabe que reembolso y devolución van juntos: súbele el peso."
+          },
+          {
+            "nombre": "No pierde la palabra exacta",
+            "codigo": "from rag import puntuar\nfrom documentos import DOCUMENTOS\nf=ia.recuperar('¿Qué pasa con el X200?',DOCUMENTOS,1,puntuar)\ndebe(f and f[0]['id']=='DOC-07','Con «¿Qué pasa con el X200?» ya no sale DOC-07. Sin BM25, un código no se encuentra.')\n",
+            "falta": "Deja también un peso para BM25."
+          },
+          {
+            "nombre": "La nota sigue entre 0 y 1",
+            "codigo": "from rag import puntuar\ncerca(puntuar(1,1),1,'Con las dos notas en 1')\ncerca(puntuar(0,0),0,'Con las dos notas en 0')\n",
+            "falta": "Los dos pesos tienen que sumar 1."
+          }
+        ]
+      },
+      "exito": "DOC-04 sube al primer puesto y la respuesta sale con su cita. Eso es RAG híbrido."
+    },
+    {
+      "id": "IA-3.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Cada dato, con su cita",
+      "explicacion": "Un modelo puede escribir algo falso con total seguridad. La defensa más sencilla es exigir una **cita** y comprobarla con código, no a ojo.\n\nSon dos pasos: mandar cada fragmento con su identificador delante y, al volver la respuesta, mirar que cita algo y que **todo** lo que cita estaba entre lo que mandaste. Si cita un documento que no le diste, se lo inventó.\n\nUna cita correcta no demuestra que la frase sea cierta: dice dónde comprobarla.",
+      "ejemplo": "from nexus_ia import citas\n\ncitas(\"Tarda 5 días [DOC-01].\")   # ['DOC-01']\ncitas(\"Tarda 5 días.\")            # []",
+      "tarea": "En `rag.py`, completa las dos funciones. `armar(elegidos)` devuelve una línea por fragmento: `[DOC-01] texto`. `cita_bien(respuesta, elegidos)` devuelve `True` solo si hay al menos una cita y todas son de fragmentos elegidos.",
+      "pista": "Para la primera: `\"\\n\".join(f\"[{f['id']}] {f['texto']}\" for f in elegidos)`. Para la segunda, guarda los `id` en una lista y usa `all(…)`. Ojo: `all` de una lista vacía es `True`.",
+      "inicial": {
+        "rag.py": "from nexus_ia import citas\n\n\ndef armar(elegidos):\n    return \"\\n\".join(f[\"texto\"] for f in elegidos)\n\n\ndef cita_bien(respuesta, elegidos):\n    return True\n",
+        "probar.py": "from documentos import DOCUMENTOS\nfrom nexus_ia import Modelo, recuperar\nfrom rag import armar, cita_bien\nfrom respuestas import RESPUESTAS\n\nmodelo = Modelo(RESPUESTAS)\nfor pregunta in [\"¿Cuántos días tengo para pedir un reembolso?\", \"¿Puedo pagar en cuotas?\"]:\n    elegidos = recuperar(pregunta, DOCUMENTOS, k=2)\n    respuesta = modelo.responder(armar(elegidos) + \"\\n\" + pregunta)\n    print(pregunta)\n    print(\"  \", respuesta)\n    print(\"   ¿Cita bien?\", cita_bien(respuesta, elegidos))\n",
+        "respuestas.py": "# El modelo es simulado: contesta la primera fila cuyos textos de «si» están en lo que recibe.\n# No hay un modelo de lenguaje detrás. Aquí se ve todo lo que puede decir.\nRESPUESTAS = [\n    {\"si\": [\"[DOC-04]\", \"reembolso\"], \"dice\": \"Tienes 30 días, con tu recibo [DOC-04].\"},\n    {\"si\": [\"cuotas\"], \"dice\": \"Sí, hasta en 24 cuotas sin interés [DOC-99].\"},\n    {\"si\": [], \"dice\": \"Claro que sí.\"},\n]\n",
+        "documentos.py": "# Lo que sabe la tienda. Cada documento tiene su identificador.\nDOCUMENTOS = [\n    {\"id\": \"DOC-01\", \"titulo\": \"Tiempos de envío\",\n     \"texto\": \"El envío estándar tarda 5 días. Puedes pedir el envío rápido, que tarda 2 días.\"},\n    {\"id\": \"DOC-02\", \"titulo\": \"Medios de pago\",\n     \"texto\": \"Aceptamos tarjeta, transferencia y efectivo. Con tarjeta pagas hasta en 6 cuotas.\"},\n    {\"id\": \"DOC-04\", \"titulo\": \"Política de devolución\",\n     \"texto\": \"Hay 30 días para devolver un producto con su recibo. Regresamos el dinero en 5 días.\"},\n    {\"id\": \"DOC-05\", \"titulo\": \"Tu cuenta\",\n     \"texto\": \"Entra en la tienda con tu correo. Si pierdes el acceso, pide uno nuevo.\"},\n    {\"id\": \"DOC-07\", \"titulo\": \"Garantía\",\n     \"texto\": \"La garantía cubre una falla de fábrica durante 12 meses. Reparamos gratis el modelo X200.\"},\n]\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "respuestas.py",
+          "documentos.py"
+        ],
+        "flujo": "rag"
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Cada fragmento lleva su identificador",
+            "codigo": "from rag import armar\nigual(armar([{'id':'A-1','texto':'uno'},{'id':'B-2','texto':'dos'}]),'[A-1] uno\\n[B-2] dos','El contexto con dos fragmentos')\n",
+            "falta": "El identificador va entre corchetes, delante del texto, y cada fragmento en su línea."
+          },
+          {
+            "nombre": "Reconoce una cita buena",
+            "codigo": "from rag import cita_bien\nf=[{'id':'A-1','texto':'uno'},{'id':'B-2','texto':'dos'}]\nigual(cita_bien('Es uno [A-1].',f),True,'Una cita de un fragmento elegido')\nigual(cita_bien('Uno [A-1] y dos [B-2].',f),True,'Dos citas buenas')\n",
+            "falta": "No hace falta que cite todos los fragmentos: basta con que los que cite existan."
+          },
+          {
+            "nombre": "Rechaza lo inventado",
+            "codigo": "from rag import cita_bien\nf=[{'id':'A-1','texto':'uno'}]\nigual(cita_bien('Es tres [C-3].',f),False,'Una cita que no estaba en el contexto')\nigual(cita_bien('Uno [A-1] y tres [C-3].',f),False,'Una cita buena y otra inventada')\n",
+            "falta": "Una sola cita inventada ya es un problema: tienen que ser buenas **todas**."
+          },
+          {
+            "nombre": "Sin cita no vale",
+            "codigo": "from rag import cita_bien\nigual(cita_bien('Seguro que sí.',[{'id':'A-1','texto':'uno'}]),False,'Una respuesta sin citas')\n",
+            "falta": "Comprueba también que haya al menos una cita."
+          }
+        ]
+      },
+      "exito": "La respuesta de las 24 cuotas sonaba perfecta. Tu código vio que DOC-99 no existe."
+    },
+    {
+      "id": "IA-3.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Saber decir «no lo sé»",
+      "explicacion": "Preguntan a qué hora abre la tienda. Ningún documento lo dice, pero el buscador **siempre** devuelve algo: el menos malo. Y con un fragmento que no viene a cuento, un modelo contesta cualquier cosa.\n\nFíjate en la trampa: la nota de BM25 compara unos documentos con otros, así que el mejor **siempre saca 1**, aunque solo comparta la palabra «tienda». Un 1 no significa que conteste. El coseno sí te dice si hablan de lo mismo.",
+      "ejemplo": "# elegidos[0] →\n# {\"id\": \"DOC-05\", \"bm25\": 1.0, \"coseno\": 0.0, \"puntaje\": 0.5, …}",
+      "tarea": "En `rag.py`, haz que `responder(pregunta, modelo)` se quede solo con los fragmentos cuyo **coseno** sea al menos 0.5. Si no queda ninguno, devuelve `NO_SE` **sin llamar al modelo**.",
+      "pista": "Filtra con `[f for f in elegidos if f[\"coseno\"] >= 0.5]`. Después, `if not elegidos: return NO_SE`, antes de la línea que llama al modelo.",
+      "inicial": {
+        "rag.py": "from documentos import DOCUMENTOS\nfrom nexus_ia import recuperar\n\nNO_SE = \"No lo sé. Te paso con una persona del equipo.\"\n\n\ndef responder(pregunta, modelo):\n    elegidos = recuperar(pregunta, DOCUMENTOS, k=2)\n    contexto = \"\\n\".join(f\"[{f['id']}] {f['texto']}\" for f in elegidos)\n    return modelo.responder(contexto + \"\\n\" + pregunta)\n",
+        "probar.py": "from nexus_ia import Modelo\nfrom rag import responder\nfrom respuestas import RESPUESTAS\n\nfor pregunta in [\"¿Cuántos días tengo para pedir un reembolso?\", \"¿A qué hora abre la tienda?\"]:\n    print(pregunta)\n    print(\"  \", responder(pregunta, Modelo(RESPUESTAS)))\n",
+        "respuestas.py": "# El modelo es simulado: contesta la primera fila cuyos textos de «si» están en lo que recibe.\n# No hay un modelo de lenguaje detrás. Aquí se ve todo lo que puede decir.\nRESPUESTAS = [\n    {\"si\": [\"[DOC-04]\", \"reembolso\"], \"dice\": \"Tienes 30 días, con tu recibo [DOC-04].\"},\n    {\"si\": [\"hora abre\"], \"dice\": \"La tienda abre a las 9 de la mañana [DOC-05].\"},\n    {\"si\": [], \"dice\": \"Claro, con mucho gusto.\"},\n]\n",
+        "documentos.py": "# Lo que sabe la tienda. Cada documento tiene su identificador.\nDOCUMENTOS = [\n    {\"id\": \"DOC-01\", \"titulo\": \"Tiempos de envío\",\n     \"texto\": \"El envío estándar tarda 5 días. Puedes pedir el envío rápido, que tarda 2 días.\"},\n    {\"id\": \"DOC-02\", \"titulo\": \"Medios de pago\",\n     \"texto\": \"Aceptamos tarjeta, transferencia y efectivo. Con tarjeta pagas hasta en 6 cuotas.\"},\n    {\"id\": \"DOC-04\", \"titulo\": \"Política de devolución\",\n     \"texto\": \"Hay 30 días para devolver un producto con su recibo. Regresamos el dinero en 5 días.\"},\n    {\"id\": \"DOC-05\", \"titulo\": \"Tu cuenta\",\n     \"texto\": \"Entra en la tienda con tu correo. Si pierdes el acceso, pide uno nuevo.\"},\n    {\"id\": \"DOC-07\", \"titulo\": \"Garantía\",\n     \"texto\": \"La garantía cubre una falla de fábrica durante 12 meses. Reparamos gratis el modelo X200.\"},\n]\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "respuestas.py",
+          "documentos.py"
+        ],
+        "flujo": "rag"
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Lo que sí sabe, lo contesta",
+            "codigo": "from rag import responder\nm=ia.Modelo([{'si':['[DOC-04]'],'dice':'bien'},{'si':[],'dice':'sin fragmento'}])\nigual(responder('Quiero un reembolso',m),'bien','Una pregunta que sí está en los documentos')\n",
+            "falta": "Con fragmentos buenos, el modelo tiene que recibirlos con su identificador."
+          },
+          {
+            "nombre": "Lo que no sabe, lo dice",
+            "codigo": "from rag import responder, NO_SE\nfor q in ('¿A qué hora abre la tienda?','¿Venden bicicletas?'):\n    m=ia.Modelo([{'si':[],'dice':'inventado'}])\n    igual(responder(q,m),NO_SE,'Con «'+q+'»')\n    debe(not m.llamadas,'Sin fragmentos útiles no hace falta llamar al modelo: cuesta tokens y puede inventar.')\n",
+            "falta": "Mira el **coseno**, no el puntaje: el mejor BM25 siempre es 1."
+          },
+          {
+            "nombre": "Quita los que sobran",
+            "codigo": "from rag import responder\nm=ia.Modelo([{'si':[],'dice':'ok'}])\nresponder('¿Me devuelven el dinero del reembolso?',m)\ndebe(m.llamadas and '[DOC-04]' in m.llamadas[0],'El fragmento bueno no llegó al modelo.')\nm=ia.Modelo([{'si':[],'dice':'ok'}])\nresponder('¿La garantía cubre una falla?',m)\ndebe(m.llamadas and '[DOC-07]' in m.llamadas[0] and m.llamadas[0].count('[DOC-')==1,'Con «¿La garantía cubre una falla?» solo un documento habla de eso, y mandaste otro más.')\n",
+            "falta": "El filtro va sobre **todos** los elegidos, no solo sobre el primero."
+          }
+        ]
+      },
+      "exito": "Un asistente que dice «no lo sé» a tiempo vale más que uno que siempre contesta."
+    }
+  ]
+}

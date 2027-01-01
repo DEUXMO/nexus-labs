@@ -1,0 +1,202 @@
+{
+  "id": "IA-5",
+  "nombre": "El bucle de un agente y sus herramientas",
+  "pasos": [
+    "Herramientas",
+    "Actuar y observar",
+    "El límite",
+    "Cuando algo falla"
+  ],
+  "retos": [
+    {
+      "id": "IA-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Una herramienta es una función con nombre",
+      "explicacion": "Un modelo solo escribe texto: no puede mirar tu base de datos ni sumar con seguridad. Un **agente** le presta herramientas.\n\nEl modelo no las ejecuta. Escribe en JSON cuál quiere y con qué datos, y **es tu programa** el que llama a la función y le devuelve el resultado. Esa diferencia es la que te deja el control.",
+      "ejemplo": "HERRAMIENTAS = {\"sumar\": sumar}\npedido = {\"herramienta\": \"sumar\", \"argumentos\": {\"a\": 2, \"b\": 3}}\n\nfuncion = HERRAMIENTAS[\"sumar\"]\nfuncion(**{\"a\": 2, \"b\": 3})   # igual que sumar(a=2, b=3)",
+      "tarea": "Completa `usar(pedido, herramientas)` en `agente.py`: busca la función por su nombre, llámala con los argumentos y devuelve el resultado como texto. Si no existe, devuelve `Error: no existe la herramienta` y su nombre.",
+      "pista": "Comprueba `if nombre not in herramientas` antes de buscarla. Con `**pedido[\"argumentos\"]` cada clave del diccionario pasa a ser un argumento. `str(…)` lo convierte en texto.",
+      "inicial": {
+        "agente.py": "def usar(pedido, herramientas):\n    nombre = pedido[\"herramienta\"]\n    return \"\"\n",
+        "probar.py": "import json\n\nfrom agente import usar\nfrom nexus_ia import Modelo, mostrar_paso\nfrom respuestas import RESPUESTAS\nfrom tienda import HERRAMIENTAS\n\nmodelo = Modelo(RESPUESTAS)\nfor n, pregunta in enumerate([\"¿Cómo va el pedido 42?\", \"¿Cuánto es 1999 + 1?\", \"Borra todo\"], 1):\n    pedido = json.loads(modelo.responder(pregunta))\n    resultado = usar(pedido, HERRAMIENTAS)\n    mostrar_paso(n, pedido[\"herramienta\"], pedido[\"argumentos\"], resultado)\n    print(pregunta, \"→\", resultado)\n",
+        "respuestas.py": "# El modelo es simulado: contesta la primera fila cuyos textos de «si» están en lo que recibe.\n# No hay un modelo de lenguaje detrás. Aquí se ve todo lo que puede decir.\nRESPUESTAS = [\n    {\"si\": [\"pedido 42\"], \"dice\": '{\"herramienta\": \"estado_pedido\", \"argumentos\": {\"id\": 42}}'},\n    {\"si\": [\"1999\"], \"dice\": '{\"herramienta\": \"sumar\", \"argumentos\": {\"a\": 1999, \"b\": 1}}'},\n    {\"si\": [\"Borra\"], \"dice\": '{\"herramienta\": \"borrar_todo\", \"argumentos\": {}}'},\n]\n",
+        "tienda.py": "# Lo que el agente puede hacer. Cada herramienta es una función normal.\nPEDIDOS = {42: \"entregado\", 43: \"en camino\"}\n\n\ndef estado_pedido(id):\n    \"\"\"Dice cómo va un pedido.\"\"\"\n    if id not in PEDIDOS:\n        raise LookupError(f\"no existe el pedido {id}\")\n    return f\"Pedido {id}: {PEDIDOS[id]}\"\n\n\ndef sumar(a, b):\n    \"\"\"Suma dos números.\"\"\"\n    return a + b\n\n\nHERRAMIENTAS = {\"estado_pedido\": estado_pedido, \"sumar\": sumar}\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "respuestas.py",
+          "tienda.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Llama a la función pedida",
+            "codigo": "from agente import usar\nh={'doble':lambda n: n*2,'une':lambda a,b: f'{a}-{b}'}\nigual(usar({'herramienta':'une','argumentos':{'b':'y','a':'x'}},h),'x-y','Con une(a=\"x\", b=\"y\")')\n",
+            "falta": "Pasa los argumentos por su nombre, con `**`."
+          },
+          {
+            "nombre": "Devuelve texto",
+            "codigo": "from agente import usar\nigual(usar({'herramienta':'doble','argumentos':{'n':4}},{'doble':lambda n: n*2}),'8','El resultado de doble(4), como texto')\nigual(usar({'herramienta':'hola','argumentos':{}},{'hola':lambda: 'hola'}),'hola','Una herramienta sin argumentos')\n",
+            "falta": "El modelo solo lee texto: convierte el resultado con `str(…)`."
+          },
+          {
+            "nombre": "Una herramienta inventada no rompe nada",
+            "codigo": "from agente import usar\nr=usar({'herramienta':'volar','argumentos':{}},{})\ndebe(isinstance(r,str) and r.startswith('Error: no existe la herramienta') and 'volar' in r,'Con una herramienta que no existe salió `'+repr(r)+'`.')\n",
+            "falta": "Devuelve `Error: no existe la herramienta volar`, sin lanzar un error de Python."
+          }
+        ]
+      },
+      "exito": "El modelo pide y tu programa decide. Ese es el corazón de un agente."
+    },
+    {
+      "id": "IA-5.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Actuar, observar y volver a pensar",
+      "explicacion": "Algunas preguntas piden más de una herramienta. El agente da vueltas: el modelo elige una acción, tu programa la ejecuta y el resultado, la **observación**, vuelve al modelo para que decida lo siguiente.\n\nTermina cuando el modelo contesta con `final`. Recuerda que no tiene memoria: en cada vuelta hay que mandarle la pregunta y **todas** las observaciones hasta ahora.",
+      "ejemplo": "historia = \"¿Cómo van mis pedidos 42 y 43?\"\nhistoria += \"\\nPedido 42: entregado\"      # tras la primera vuelta\nhistoria += \"\\nPedido 43: en camino\"      # tras la segunda",
+      "tarea": "Completa `agente(modelo, herramientas, pregunta)` en `agente.py`. Repite: pregunta al modelo con la historia, lee el JSON y, si trae `final`, devuelve ese texto. Si no, usa la herramienta, enséñalo con `mostrar_paso` y añade el resultado a la historia.",
+      "pista": "Usa `while True:`. El `return pedido[\"final\"]` es la salida. Después de `usar(…)`, haz `historia += \"\\n\" + observacion`, con `+=` para no perder lo anterior.",
+      "inicial": {
+        "agente.py": "import json\n\nfrom herramientas import usar\nfrom nexus_ia import mostrar_paso\n\n\ndef agente(modelo, herramientas, pregunta):\n    historia = pregunta\n    paso = 1\n    pedido = json.loads(modelo.responder(historia))\n    observacion = usar(pedido, herramientas)\n    mostrar_paso(paso, pedido[\"herramienta\"], pedido[\"argumentos\"], observacion)\n    return observacion\n",
+        "probar.py": "from agente import agente\nfrom nexus_ia import Modelo\nfrom respuestas import RESPUESTAS\nfrom tienda import HERRAMIENTAS\n\nprint(agente(Modelo(RESPUESTAS), HERRAMIENTAS, \"¿Cómo van mis pedidos 42 y 43?\"))\n",
+        "respuestas.py": "# El modelo es simulado: contesta la primera fila cuyos textos de «si» están en lo que recibe.\n# No hay un modelo de lenguaje detrás. Aquí se ve todo lo que puede decir.\nRESPUESTAS = [\n    {\"si\": [\"Pedido 42: entregado\", \"Pedido 43: en camino\"], \"dice\": '{\"final\": \"El 42 llegó y el 43 va en camino.\"}'},\n    {\"si\": [\"Pedido 42: entregado\"], \"dice\": '{\"herramienta\": \"estado_pedido\", \"argumentos\": {\"id\": 43}}'},\n    {\"si\": [\"42\"], \"dice\": '{\"herramienta\": \"estado_pedido\", \"argumentos\": {\"id\": 42}}'},\n    {\"si\": [], \"dice\": '{\"final\": \"No sé qué hacer.\"}'},\n]\n",
+        "herramientas.py": "def usar(pedido, herramientas):\n    nombre = pedido[\"herramienta\"]\n    if nombre not in herramientas:\n        return f\"Error: no existe la herramienta {nombre}\"\n    return str(herramientas[nombre](**pedido[\"argumentos\"]))\n",
+        "tienda.py": "# Lo que el agente puede hacer. Cada herramienta es una función normal.\nPEDIDOS = {42: \"entregado\", 43: \"en camino\"}\n\n\ndef estado_pedido(id):\n    \"\"\"Dice cómo va un pedido.\"\"\"\n    if id not in PEDIDOS:\n        raise LookupError(f\"no existe el pedido {id}\")\n    return f\"Pedido {id}: {PEDIDOS[id]}\"\n\n\ndef sumar(a, b):\n    \"\"\"Suma dos números.\"\"\"\n    return a + b\n\n\nHERRAMIENTAS = {\"estado_pedido\": estado_pedido, \"sumar\": sumar}\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "respuestas.py",
+          "herramientas.py",
+          "tienda.py"
+        ],
+        "flujo": "agente"
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Contesta sin herramientas si no hacen falta",
+            "codigo": "from agente import agente\nigual(agente(ia.Modelo([{'si':[],'dice':{'final':'Hola'}}]),{},'Hola'),'Hola','Cuando el modelo contesta a la primera')\n",
+            "falta": "Mira si el JSON trae `final` **antes** de buscar la herramienta."
+          },
+          {
+            "nombre": "Da las vueltas que hagan falta",
+            "codigo": "from agente import agente\nm=ia.Modelo([{'si':['r=1','r=2','r=3'],'dice':{'final':'seis'}},{'si':['r=1','r=2'],'dice':{'herramienta':'r','argumentos':{'n':3}}},{'si':['r=1'],'dice':{'herramienta':'r','argumentos':{'n':2}}},{'si':['empieza'],'dice':{'herramienta':'r','argumentos':{'n':1}}},{'si':[],'dice':{'final':'perdí la pregunta'}}])\nigual(agente(m,{'r':lambda n:f'r={n}'},'empieza'),'seis','Con tres herramientas seguidas')\ndebe('empieza' in m.llamadas[-1],'En la última vuelta el modelo ya no veía la pregunta.')\n",
+            "falta": "La historia tiene que llevar la pregunta y todas las observaciones."
+          },
+          {
+            "nombre": "Enseña cada paso",
+            "codigo": "from agente import agente\nm=ia.Modelo([{'si':['r=1'],'dice':{'final':'ya'}},{'si':[],'dice':{'herramienta':'r','argumentos':{'n':1}}}])\nagente(m,{'r':lambda n:f'r={n}'},'empieza')\nigual([t['observacion'] for t in ia.traza if t['tipo']=='paso'],['r=1'],'Los pasos que enseñó')\n",
+            "falta": "Llama a `mostrar_paso(paso, herramienta, argumentos, observacion)` en cada vuelta."
+          }
+        ]
+      },
+      "exito": "Dos pedidos, dos consultas y una sola respuesta. Ya tienes un agente."
+    },
+    {
+      "id": "IA-5.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Que no dé vueltas para siempre",
+      "explicacion": "Un agente puede atascarse: pide la misma consulta una y otra vez porque el resultado no le sirve. Con un `while True`, eso es un programa que no termina y una factura que crece.\n\nHacen falta dos frenos. Un **máximo de pasos**, por si va de un lado a otro sin llegar. Y un aviso de **repetición**: si pide exactamente lo mismo que ya pidió, la respuesta será la misma, así que no tiene sentido seguir.",
+      "ejemplo": "vistos = []\nclave = json.dumps(pedido, sort_keys=True)   # el pedido entero, como texto\nif clave in vistos: …\nvistos.append(clave)",
+      "tarea": "En `agente.py`, pon los dos frenos: como mucho `MAXIMO` herramientas usadas, y ninguna repetida con los mismos argumentos. Si salta uno, devuelve un texto que empiece por `Cortado:` y diga el motivo.",
+      "pista": "Cambia el `while True` por `for paso in range(1, MAXIMO + 1)` y devuelve `\"Cortado: demasiados pasos\"` después del bucle. La repetición se mira antes de usar la herramienta.",
+      "inicial": {
+        "agente.py": "import json\n\nfrom herramientas import usar\nfrom nexus_ia import mostrar_paso\n\nMAXIMO = 5\n\n\ndef agente(modelo, herramientas, pregunta):\n    historia = pregunta\n    paso = 1\n    while paso < 30:  # sin este número, no terminaría nunca\n        pedido = json.loads(modelo.responder(historia))\n        if \"final\" in pedido:\n            return pedido[\"final\"]\n        observacion = usar(pedido, herramientas)\n        mostrar_paso(paso, pedido[\"herramienta\"], pedido[\"argumentos\"], observacion)\n        historia += \"\\n\" + observacion\n        paso += 1\n",
+        "probar.py": "from agente import agente\nfrom nexus_ia import Modelo\nfrom respuestas import RESPUESTAS\nfrom tienda import HERRAMIENTAS\n\nprint(agente(Modelo(RESPUESTAS), HERRAMIENTAS, \"¿Cuándo llega mi pedido 43?\"))\n",
+        "respuestas.py": "# El modelo es simulado: contesta la primera fila cuyos textos de «si» están en lo que recibe.\n# No hay un modelo de lenguaje detrás. Aquí se ve todo lo que puede decir.\nRESPUESTAS = [\n    {\"si\": [\"43\"], \"dice\": '{\"herramienta\": \"estado_pedido\", \"argumentos\": {\"id\": 43}}'},\n]\n",
+        "herramientas.py": "def usar(pedido, herramientas):\n    nombre = pedido[\"herramienta\"]\n    if nombre not in herramientas:\n        return f\"Error: no existe la herramienta {nombre}\"\n    return str(herramientas[nombre](**pedido[\"argumentos\"]))\n",
+        "tienda.py": "# Lo que el agente puede hacer. Cada herramienta es una función normal.\nPEDIDOS = {42: \"entregado\", 43: \"en camino\"}\n\n\ndef estado_pedido(id):\n    \"\"\"Dice cómo va un pedido.\"\"\"\n    if id not in PEDIDOS:\n        raise LookupError(f\"no existe el pedido {id}\")\n    return f\"Pedido {id}: {PEDIDOS[id]}\"\n\n\ndef sumar(a, b):\n    \"\"\"Suma dos números.\"\"\"\n    return a + b\n\n\nHERRAMIENTAS = {\"estado_pedido\": estado_pedido, \"sumar\": sumar}\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "respuestas.py",
+          "herramientas.py",
+          "tienda.py"
+        ],
+        "flujo": "agente"
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Si va bien, termina normal",
+            "codigo": "from agente import agente\nm=ia.Modelo([{'si':['r=1'],'dice':{'final':'ya'}},{'si':[],'dice':{'herramienta':'r','argumentos':{'n':1}}}])\nigual(agente(m,{'r':lambda n:f'r={n}'},'x'),'ya','Un agente que usa una herramienta y contesta')\n",
+            "falta": "Los frenos no deben cortar a un agente que funciona."
+          },
+          {
+            "nombre": "Corta al repetir",
+            "codigo": "from agente import agente\nveces=[]\nm=ia.Modelo([{'si':[],'dice':{'herramienta':'r','argumentos':{'n':1}}}])\nr=agente(m,{'r':lambda n:veces.append(n) or 'nada'},'x')\ndebe(isinstance(r,str) and r.startswith('Cortado'),'Cuando se repite, el texto tiene que empezar por **Cortado:** y salió `'+repr(r)+'`.')\nigual(len(veces),1,'Veces que se usó la herramienta cuando siempre pide lo mismo')\n",
+            "falta": "Compara el pedido con los anteriores **antes** de usar la herramienta."
+          },
+          {
+            "nombre": "La misma herramienta con otros datos sí vale",
+            "codigo": "from agente import agente\nm=ia.Modelo([{'si':['r=1','r=2','r=3'],'dice':{'final':'ya'}},{'si':['r=1','r=2'],'dice':{'herramienta':'r','argumentos':{'n':3}}},{'si':['r=1'],'dice':{'herramienta':'r','argumentos':{'n':2}}},{'si':[],'dice':{'herramienta':'r','argumentos':{'n':1}}}])\nigual(agente(m,{'r':lambda n:f'r={n}'},'x'),'ya','Con tres consultas distintas a la misma herramienta')\n",
+            "falta": "Repetir es pedir la misma herramienta **con los mismos argumentos**."
+          },
+          {
+            "nombre": "Corta al llegar al máximo",
+            "codigo": "from agente import agente, MAXIMO\nusos=[]\nclass M:\n    def responder(self,h): return json.dumps({'herramienta':'r','argumentos':{'n':len(usos)}})\nr=agente(M(),{'r':lambda n:usos.append(n) or str(n)},'x')\ndebe(isinstance(r,str) and r.startswith('Cortado'),'Cuando no termina, el texto tiene que empezar por **Cortado:** y salió `'+repr(r)+'`.')\nigual(MAXIMO,5,'El valor de MAXIMO')\nigual(len(usos),5,'Herramientas usadas cuando nunca termina')\n",
+            "falta": "Son `MAXIMO` herramientas como mucho: `range(1, MAXIMO + 1)`."
+          }
+        ]
+      },
+      "exito": "Un agente con frenos puede equivocarse, pero no puede arruinarte."
+    },
+    {
+      "id": "IA-5.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Un error también es información",
+      "explicacion": "El modelo pide el pedido 999, que no existe, o se equivoca en el nombre de un argumento. Si la función lanza un error y tu programa se cae, el agente muere por un despiste.\n\nEs mejor devolverle el error **como una observación más**. Al leer «no existe el pedido 999», puede pedir otro dato o decírselo al cliente.",
+      "ejemplo": "try:\n    10 / 0\nexcept Exception as error:\n    print(f\"Error: {error}\")   # Error: division by zero",
+      "tarea": "En `herramientas.py`, haz que `usar` devuelva `Error: ` y el motivo cuando la herramienta falla, en lugar de dejar que el error salga.",
+      "pista": "Envuelve la llamada a la función en `try:` y devuelve `f\"Error: {error}\"` en `except Exception as error:`.",
+      "inicial": {
+        "herramientas.py": "def usar(pedido, herramientas):\n    nombre = pedido[\"herramienta\"]\n    if nombre not in herramientas:\n        return f\"Error: no existe la herramienta {nombre}\"\n    return str(herramientas[nombre](**pedido[\"argumentos\"]))\n",
+        "probar.py": "from agente import agente\nfrom nexus_ia import Modelo\nfrom respuestas import RESPUESTAS\nfrom tienda import HERRAMIENTAS\n\nprint(agente(Modelo(RESPUESTAS), HERRAMIENTAS, \"¿Cómo va mi pedido 999?\"))\n",
+        "respuestas.py": "# El modelo es simulado: contesta la primera fila cuyos textos de «si» están en lo que recibe.\n# No hay un modelo de lenguaje detrás. Aquí se ve todo lo que puede decir.\nRESPUESTAS = [\n    {\"si\": [\"Error: no existe el pedido 999\"], \"dice\": '{\"final\": \"No encuentro el pedido 999. ¿Me confirmas el número?\"}'},\n    {\"si\": [\"999\"], \"dice\": '{\"herramienta\": \"estado_pedido\", \"argumentos\": {\"id\": 999}}'},\n]\n",
+        "agente.py": "import json\n\nfrom herramientas import usar\nfrom nexus_ia import mostrar_paso\n\nMAXIMO = 5\n\n\ndef agente(modelo, herramientas, pregunta):\n    historia = pregunta\n    vistos = []\n    for paso in range(1, MAXIMO + 1):\n        pedido = json.loads(modelo.responder(historia))\n        if \"final\" in pedido:\n            return pedido[\"final\"]\n        clave = json.dumps(pedido, sort_keys=True)\n        if clave in vistos:\n            return \"Cortado: pidió lo mismo otra vez\"\n        vistos.append(clave)\n        observacion = usar(pedido, herramientas)\n        mostrar_paso(paso, pedido[\"herramienta\"], pedido[\"argumentos\"], observacion)\n        historia += \"\\n\" + observacion\n    return \"Cortado: demasiados pasos\"\n",
+        "tienda.py": "# Lo que el agente puede hacer. Cada herramienta es una función normal.\nPEDIDOS = {42: \"entregado\", 43: \"en camino\"}\n\n\ndef estado_pedido(id):\n    \"\"\"Dice cómo va un pedido.\"\"\"\n    if id not in PEDIDOS:\n        raise LookupError(f\"no existe el pedido {id}\")\n    return f\"Pedido {id}: {PEDIDOS[id]}\"\n\n\ndef sumar(a, b):\n    \"\"\"Suma dos números.\"\"\"\n    return a + b\n\n\nHERRAMIENTAS = {\"estado_pedido\": estado_pedido, \"sumar\": sumar}\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "respuestas.py",
+          "agente.py",
+          "tienda.py"
+        ],
+        "flujo": "agente"
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "El motivo llega al modelo",
+            "codigo": "from herramientas import usar\ndef f(id): raise LookupError('no existe el pedido 7')\nigual(usar({'herramienta':'f','argumentos':{'id':7}},{'f':f}),'Error: no existe el pedido 7','Cuando la herramienta lanza un LookupError')\n",
+            "falta": "El texto es `Error: ` y después el mensaje del propio error."
+          },
+          {
+            "nombre": "También con argumentos equivocados",
+            "codigo": "from herramientas import usar\nr=usar({'herramienta':'f','argumentos':{'numero':7}},{'f':lambda id:id})\ndebe(isinstance(r,str) and r.startswith('Error:') and 'numero' in r,'Con un argumento que la función no conoce salió `'+repr(r)+'`.')\n",
+            "falta": "Un argumento de más da `TypeError`. Con `except Exception` entran todos."
+          },
+          {
+            "nombre": "Lo que va bien sigue igual",
+            "codigo": "from herramientas import usar\nigual(usar({'herramienta':'f','argumentos':{'id':7}},{'f':lambda id:id*2}),'14','Una herramienta que funciona')\nr=usar({'herramienta':'x','argumentos':{}},{})\ndebe(r=='Error: no existe la herramienta x','Con una herramienta que no existe salió `'+repr(r)+'`.')\n",
+            "falta": "No cambies lo demás."
+          }
+        ]
+      },
+      "exito": "Tu agente tropieza, lee qué pasó y sigue."
+    }
+  ]
+}

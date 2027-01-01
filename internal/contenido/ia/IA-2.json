@@ -1,0 +1,170 @@
+{
+  "id": "IA-2",
+  "nombre": "Fragmentos y búsqueda BM25",
+  "pasos": [
+    "Un fragmento por párrafo",
+    "Trozos con solape",
+    "Palabras raras",
+    "BM25 entero"
+  ],
+  "retos": [
+    {
+      "id": "IA-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Un documento, varios fragmentos",
+      "explicacion": "Un manual entero no cabe en la ventana, y casi todo sobra. Por eso los documentos se parten en **fragmentos** y solo se mandan los que hacen falta.\n\nCada fragmento lleva un **identificador** que dice de dónde salió, como `envios.md#f2`: el segundo fragmento de `envios.md`. Sin él, después no podrías comprobar de dónde sacó el modelo un dato.",
+      "ejemplo": "\"uno\\n\\ndos\".split(\"\\n\\n\")   # ['uno', 'dos']\n\"  hola \\n\".strip()           # 'hola'\nf\"envios.md#f{1}\"             # 'envios.md#f1'",
+      "tarea": "Completa `trocear(nombre, texto)` en `fragmentos.py`: un fragmento por párrafo. Los párrafos se separan con una línea en blanco. Devuelve una lista de `{\"id\": …, \"texto\": …}`, numerada desde 1, sin fragmentos vacíos.",
+      "pista": "Parte con `texto.split(\"\\n\\n\")`, limpia cada trozo con `.strip()` y sáltate los que queden vacíos. El número es `len(fragmentos) + 1`.",
+      "inicial": {
+        "fragmentos.py": "def trocear(nombre, texto):\n    fragmentos = []\n    for parrafo in texto.split(\"\\n\\n\"):\n        fragmentos.append({\"id\": nombre, \"texto\": parrafo})\n    return fragmentos\n",
+        "probar.py": "from fragmentos import trocear\nfrom manual import TEXTO\n\nfor fragmento in trocear(\"tienda.md\", TEXTO):\n    print(fragmento[\"id\"], \"→\", repr(fragmento[\"texto\"]))\n",
+        "manual.py": "TEXTO = \"\"\"Envíos\n\nEl envío estándar tarda 5 días. El rápido tarda 2 días.\n\n\nDevoluciones\n\nHay 30 días para devolver un producto con su recibo.\n\"\"\"\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "manual.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Cada fragmento tiene su identificador",
+            "codigo": "from fragmentos import trocear\nr=trocear('a.md','uno\\n\\ndos\\n\\ntres')\nigual([x['id'] for x in r],['a.md#f1','a.md#f2','a.md#f3'],'Los identificadores de tres párrafos')\nigual([x['texto'] for x in r],['uno','dos','tres'],'Los textos de tres párrafos')\n",
+            "falta": "El identificador es el nombre, `#f` y el número, desde 1."
+          },
+          {
+            "nombre": "Sin vacíos ni espacios de más",
+            "codigo": "from fragmentos import trocear\nr=trocear('b.md','\\n\\nuno \\n\\n\\n\\n  dos\\n')\nigual([(x['id'],x['texto']) for x in r],[('b.md#f1','uno'),('b.md#f2','dos')],'Con líneas en blanco de más')\n",
+            "falta": "Limpia con `.strip()` y salta los vacíos. La numeración no se salta: cuenta solo los que guardas."
+          }
+        ]
+      },
+      "exito": "Cada dato tiene ya una dirección. En el nivel 3 la usarás para citar."
+    },
+    {
+      "id": "IA-2.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Trozos que se pisan un poco",
+      "explicacion": "A veces no hay párrafos: una transcripción, un contrato seguido. Entonces se corta cada cierta cantidad de palabras.\n\nEl problema es que el corte puede partir una idea en dos: «hay 30 días» en un trozo y «para devolver» en el siguiente. Se arregla con **solape**: cada trozo repite el final del anterior.",
+      "ejemplo": "# 7 palabras, tamaño 4, solape 1: se avanza de 3 en 3\n# a b c d | d e f g\nlista[0:4]   # las cuatro primeras\nlista[3:7]",
+      "tarea": "Completa `ventanas(lista, tamano, solape)` en `fragmentos.py`. Devuelve los trozos de `tamano` palabras; cada uno empieza `tamano - solape` después del anterior. Para cuando un trozo ya llega al final. Si el solape no es menor que el tamaño, lanza `ValueError`.",
+      "pista": "Usa `inicio = 0` y un `while True`. Guarda `lista[inicio:inicio + tamano]`; si `inicio + tamano >= len(lista)`, termina; si no, `inicio += tamano - solape`.",
+      "inicial": {
+        "fragmentos.py": "def ventanas(lista, tamano, solape):\n    trozos = []\n    for inicio in range(0, len(lista), tamano):\n        trozos.append(lista[inicio:inicio + tamano])\n    return trozos\n",
+        "probar.py": "from fragmentos import ventanas\n\nTEXTO = \"Si no te gusta hay 30 días para devolver el producto con su recibo y te regresamos el dinero\"\n\nfor trozo in ventanas(TEXTO.split(), 8, 3):\n    print(\" \".join(trozo))\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Cada trozo repite el final del anterior",
+            "codigo": "from fragmentos import ventanas\nigual(ventanas(list('abcdefg'),4,1),[list('abcd'),list('defg')],'7 letras, tamaño 4 y solape 1')\nigual(ventanas(list('abcdefgh'),4,2),[list('abcd'),list('cdef'),list('efgh')],'8 letras, tamaño 4 y solape 2')\n",
+            "falta": "Se avanza `tamano - solape`. Cuando un trozo llega al final, no hace falta otro más."
+          },
+          {
+            "nombre": "El último puede ser más corto",
+            "codigo": "from fragmentos import ventanas\nigual(ventanas(list('abcdef'),4,1),[list('abcd'),list('def')],'6 letras, tamaño 4 y solape 1')\nigual(ventanas(list('ab'),4,1),[list('ab')],'2 letras, tamaño 4')\n",
+            "falta": "El último trozo lleva lo que quede."
+          },
+          {
+            "nombre": "Un solape imposible avisa",
+            "codigo": "from fragmentos import ventanas\ntry:\n    ventanas(list('abcdef'),3,3)\nexcept ValueError:\n    pass\nelse:\n    debe(False,'Con tamaño 3 y solape 3 no avanzaría nunca: tiene que lanzar **ValueError**.')\n",
+            "falta": "Comprueba al empezar: `if solape >= tamano: raise ValueError(…)`."
+          }
+        ]
+      },
+      "exito": "Ninguna idea se queda partida entre dos trozos. Y nadie puede pedirte un bucle sin fin."
+    },
+    {
+      "id": "IA-2.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Las palabras raras valen más",
+      "explicacion": "Para buscar, no todas las palabras ayudan igual. «Producto» sale en todos los documentos y no distingue nada. «Garantía» sale en uno solo: si la pregunta la trae, ya sabes dónde mirar.\n\nEsa **rareza** se calcula así. `N` es cuántos textos hay y `n` en cuántos sale la palabra:\n\n`log(1 + (N - n + 0.5) / (n + 0.5))`\n\nCuantos menos textos la tienen, mayor es el número.",
+      "ejemplo": "import math\nfrom nexus_ia import palabras\n\npalabras(\"¿Cubre la GARANTÍA?\")   # ['cubre', 'garantia']\nmath.log(1 + (4 - 1 + 0.5) / (1 + 0.5))   # 1.2",
+      "tarea": "Completa `rareza(palabra, textos)` en `busqueda.py` con esa fórmula. Usa `palabras(texto)` para mirar dentro de cada texto: así no importan las mayúsculas ni las tildes, y «pago» no cuenta dentro de «pagos».",
+      "pista": "`n = sum(1 for texto in textos if palabra in palabras(texto))` cuenta los textos que la tienen, una vez cada uno.",
+      "inicial": {
+        "busqueda.py": "import math\n\nfrom nexus_ia import palabras\n\n\ndef rareza(palabra, textos):\n    n = 0\n    for texto in textos:\n        n += texto.count(palabra)\n    return n\n",
+        "probar.py": "from busqueda import rareza\nfrom documentos import DOCUMENTOS\nfrom nexus_ia import palabras\n\ntextos = [d[\"texto\"] for d in DOCUMENTOS]\nfor palabra in palabras(\"¿Cuántos días de garantía tiene el envío?\"):\n    print(palabra, round(rareza(palabra, textos), 2))\n",
+        "documentos.py": "# Lo que sabe la tienda. Cada documento tiene su identificador.\nDOCUMENTOS = [\n    {\"id\": \"DOC-01\", \"titulo\": \"Tiempos de envío\",\n     \"texto\": \"El envío estándar tarda 5 días. Puedes pedir el envío rápido, que tarda 2 días.\"},\n    {\"id\": \"DOC-02\", \"titulo\": \"Medios de pago\",\n     \"texto\": \"Aceptamos tarjeta, transferencia y efectivo. Con tarjeta pagas hasta en 6 cuotas.\"},\n    {\"id\": \"DOC-04\", \"titulo\": \"Política de devolución\",\n     \"texto\": \"Hay 30 días para devolver un producto con su recibo. Regresamos el dinero en 5 días.\"},\n    {\"id\": \"DOC-05\", \"titulo\": \"Tu cuenta\",\n     \"texto\": \"Entra en la tienda con tu correo. Si pierdes el acceso, pide uno nuevo.\"},\n    {\"id\": \"DOC-07\", \"titulo\": \"Garantía\",\n     \"texto\": \"La garantía cubre una falla de fábrica durante 12 meses. Reparamos gratis el modelo X200.\"},\n]\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "documentos.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "La fórmula",
+            "codigo": "from busqueda import rareza\nimport math\nt=['gato dos','dos tres','dos dos dos','cinco']\ncerca(rareza('gato',t),math.log(1+3.5/1.5),'Una palabra que sale en 1 de 4 textos')\ncerca(rareza('dos',t),math.log(1+1.5/3.5),'Una palabra que sale en 3 de 4 textos, varias veces en uno')\n",
+            "falta": "Cuenta **en cuántos textos** sale, no cuántas veces. Y usa `math.log`."
+          },
+          {
+            "nombre": "Mayúsculas, tildes y palabras enteras",
+            "codigo": "from busqueda import rareza\nimport math\ncerca(rareza('garantia',['La GARANTÍA','otra cosa']),math.log(1+1.5/1.5),'«garantia» en «La GARANTÍA»')\ncerca(rareza('pago',['los pagos','otra cosa']),math.log(1+2.5/.5),'«pago» en «los pagos»')\n",
+            "falta": "Mira dentro de `palabras(texto)`, no del texto suelto."
+          }
+        ]
+      },
+      "exito": "Ya puedes decir qué palabras de una pregunta son pistas y cuáles son ruido."
+    },
+    {
+      "id": "IA-2.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "BM25: el buscador completo",
+      "explicacion": "**BM25** es la fórmula con la que muchos buscadores ordenan textos. Por cada palabra de la pregunta suma:\n\n`rareza × veces × 2.5 / (veces + 1.5 × (0.25 + 0.75 × largo / medio))`\n\n`veces` es cuántas veces sale en ese texto, `largo` cuántas palabras tiene y `medio` el largo medio de todos.\n\nDice tres cosas: una palabra rara vale más, repetirla suma cada vez menos, y un texto corto que la tiene es mejor pista que uno largo.",
+      "ejemplo": "# La misma palabra 1, 2 y 10 veces (texto de largo medio):\n# 1.0   1.43   2.17   ← repetir no dispara la nota",
+      "tarea": "Completa `bm25(pregunta, textos)` en `busqueda.py`. Devuelve una nota por texto, en el mismo orden. `rareza` ya está hecha en `raras.py`.",
+      "pista": "Saca `listas = [palabras(t) for t in textos]` y el largo medio. Con un `for` sobre las listas y otro dentro sobre `palabras(pregunta)`, suma la fórmula cuando `veces` no sea 0.",
+      "inicial": {
+        "busqueda.py": "from nexus_ia import palabras\nfrom raras import rareza\n\n\ndef bm25(pregunta, textos):\n    listas = [palabras(texto) for texto in textos]\n    medio = sum(len(lista) for lista in listas) / len(listas)\n    notas = []\n    for lista in listas:\n        nota = 0\n        for palabra in palabras(pregunta):\n            veces = lista.count(palabra)\n            nota += veces  # aquí va la fórmula\n        notas.append(nota)\n    return notas\n",
+        "probar.py": "from busqueda import bm25\nfrom documentos import DOCUMENTOS\n\nPREGUNTA = \"¿Cuántos días tarda el envío si pago con tarjeta?\"\nnotas = bm25(PREGUNTA, [d[\"texto\"] for d in DOCUMENTOS])\nfor nota, documento in sorted(zip(notas, DOCUMENTOS), key=lambda par: -par[0]):\n    print(round(nota, 2), documento[\"id\"], documento[\"titulo\"])\n",
+        "raras.py": "import math\n\nfrom nexus_ia import palabras\n\n\ndef rareza(palabra, textos):\n    n = sum(1 for texto in textos if palabra in palabras(texto))\n    return math.log(1 + (len(textos) - n + 0.5) / (n + 0.5))\n",
+        "documentos.py": "# Lo que sabe la tienda. Cada documento tiene su identificador.\nDOCUMENTOS = [\n    {\"id\": \"DOC-01\", \"titulo\": \"Tiempos de envío\",\n     \"texto\": \"El envío estándar tarda 5 días. Puedes pedir el envío rápido, que tarda 2 días.\"},\n    {\"id\": \"DOC-02\", \"titulo\": \"Medios de pago\",\n     \"texto\": \"Aceptamos tarjeta, transferencia y efectivo. Con tarjeta pagas hasta en 6 cuotas.\"},\n    {\"id\": \"DOC-04\", \"titulo\": \"Política de devolución\",\n     \"texto\": \"Hay 30 días para devolver un producto con su recibo. Regresamos el dinero en 5 días.\"},\n    {\"id\": \"DOC-05\", \"titulo\": \"Tu cuenta\",\n     \"texto\": \"Entra en la tienda con tu correo. Si pierdes el acceso, pide uno nuevo.\"},\n    {\"id\": \"DOC-07\", \"titulo\": \"Garantía\",\n     \"texto\": \"La garantía cubre una falla de fábrica durante 12 meses. Reparamos gratis el modelo X200.\"},\n]\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "raras.py",
+          "documentos.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "La nota de una palabra",
+            "codigo": "from busqueda import bm25\nt=['gato perro','perro casa','mesa silla']\nr=bm25('gato',t)\ndebe(isinstance(r,list) and len(r)==3,'Devuelve una lista con una nota por texto.')\ncerca(r[0],ia.puntos_bm25('gato',t)[0],'La nota del texto que tiene «gato»')\ncerca(r[2],0,'La nota de un texto que no la tiene')\n",
+            "falta": "Revisa la fórmula término a término: rareza, veces, 2.5 arriba; veces más 1.5 por el paréntesis abajo."
+          },
+          {
+            "nombre": "Repetir suma poco y lo corto gana",
+            "codigo": "from busqueda import bm25\nt=['gato','gato gato gato gato perro casa mesa silla luna','sol']\nfor a,b,n in zip(bm25('gato',t),ia.puntos_bm25('gato',t),('corto','largo que la repite','que no la tiene')):\n    cerca(a,b,'El texto '+n)\n",
+            "falta": "El largo de cada texto se compara con el largo **medio**."
+          },
+          {
+            "nombre": "Varias palabras",
+            "codigo": "from busqueda import bm25\nt=['envío rápido en dos horas','pago con tarjeta','envío normal en cinco horas']\nfor a,b in zip(bm25('envio rapido',t),ia.puntos_bm25('envio rapido',t)):\n    cerca(a,b,'Con «envio rapido»')\n",
+            "falta": "Suma lo de cada palabra de la pregunta."
+          }
+        ]
+      },
+      "exito": "Has escrito la misma fórmula que ordena los resultados de muchos buscadores."
+    }
+  ]
+}
