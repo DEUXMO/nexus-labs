@@ -118,6 +118,8 @@ jobs:
 
   # En dos mitades a la vez (PARTE, ver tests/ui/smoke.mjs): con todos los retos de cada lenguaje, una sola no
   # cabía en 10 minutos. La primera lleva además todo lo que no son lenguajes.
+  # Límite de 15 minutos (también en la máquina Linux, Firefox y WebKit): en las máquinas lentas de GitHub, 10 ya
+  # cortaban pruebas que iban pasando (2027-01-01). Sigue habiendo límite: una prueba colgada se corta igual.
   chrome:
     name: Pantallas en Chrome (${{ matrix.parte }})
     strategy:
@@ -127,7 +129,7 @@ jobs:
     needs: [go]
     if: needs.go.outputs.ui == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -179,7 +181,7 @@ jobs:
     needs: [go]
     if: needs.go.outputs.ui == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -218,7 +220,7 @@ jobs:
     needs: [go]
     if: needs.go.outputs.otros_nav == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0

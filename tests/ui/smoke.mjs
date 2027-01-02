@@ -2535,7 +2535,13 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 1)) {
     await abrir('NUBE-8.3.1');
     ok(`${id}: el tablero enseña el canary`, await tableroDice('Canary 90 / 10'));
     await teclear('nexus-trafico 100');
-    ok(`${id}: los errores de verde agotan el presupuesto`, (await avisoDice('2 peticiones fallaron')) && (await tableroDice('Presupuesto de errores agotado')), await aviso.innerText());
+    // Lo normal son 2 errores. Si verde tarda más de un segundo en decir que está lista, el proxy le quita un momento su
+    // parte y sale 1 (máquina lenta, 2027-01-01). Lo que no cambia: falla solo verde, y el aviso dice lo que contó la orden.
+    const fallaron = await avisoDice(/^\d+ petici(ón falló|ones fallaron)$/), agotado = await tableroDice('Presupuesto de errores agotado');
+    const cuentan = (await marco.locator('.xterm-rows').innerText()).replace(/\u00a0/g, ' ');
+    const de = (lado) => Number((new RegExp(lado + ' v\\S+ +\\d+ +con error: (\\d+)').exec(cuentan) || [0, -1])[1]);
+    ok(`${id}: los errores de verde agotan el presupuesto`, fallaron && agotado && de('azul') === 0 && de('verde') >= 1 && parseInt(await marco.locator('#aviso-titulo').innerText(), 10) === de('verde'),
+      `${await aviso.innerText()} azul ${de('azul')}, verde ${de('verde')}`);
     await page.evaluate(() => document.getElementById('boton-tema').click()); // en el teléfono va escondido mientras se practica
     if (vista.isMobile) await ver('tablero');
     await medidas('tráfico, otro tema');
